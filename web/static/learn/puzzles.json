@@ -243,6 +243,1018 @@
         "d1d4": "Qd4 offers a trade but doesn't stop ...Qxg2#. Deal with the mate threat."
       },
       "explain": "f3 blocks the b7-bishop's diagonal, so g2 is defended by the king alone against the queen alone. e4 blocks the same diagonal and g3 moves the target off it; all three hold. Moves that ignore the threat lose to ...Qxg2#."
+    },
+    {
+      "id": "p24",
+      "level": "beginner",
+      "themes": [
+        "Fork",
+        "Hanging piece"
+      ],
+      "fen": "r1b1rk2/p3qpbp/2n1p1p1/PpP5/1P1PB2P/1Q4P1/4PP2/R1B2RK1 w - - 0 18",
+      "line": [
+        "e4c6"
+      ],
+      "hints": [
+        [
+          "Look for a move that attacks two things at once.",
+          "Your bishop on e4 can do it."
+        ]
+      ],
+      "explain": "The knight on c6 had no defender, so Bxc6 wins it for free. From c6 it also attacks the rook on a8 and the rook on e8. The line 18.Bxc6 leaves White a piece ahead."
+    },
+    {
+      "id": "p25",
+      "level": "beginner",
+      "themes": [
+        "Fork",
+        "Hanging piece"
+      ],
+      "fen": "r2qkb1r/1p3pp1/p3Pn1p/P1p5/b2P4/2N2N1P/1P3PP1/n1BQ1RK1 w kq - 0 14",
+      "line": [
+        "d1a4"
+      ],
+      "hints": [
+        [
+          "Look for a move that attacks two things at once.",
+          "Your queen on d1 can do it."
+        ]
+      ],
+      "explain": "The bishop on a4 had no defender, so Qxa4+ wins it for free. From a4 it also attacks the knight on a1 and the king on e8. The line 14.Qxa4+ leaves White a piece ahead."
+    },
+    {
+      "id": "p26",
+      "level": "beginner",
+      "themes": [
+        "Hanging piece"
+      ],
+      "fen": "rnb1k2r/ppp3pp/3qp3/3pNp2/1P1Pn3/P1Q2P2/2P1P1PP/R1B1KB1R b KQkq - 0 9",
+      "line": [
+        "e4c3"
+      ],
+      "hints": [
+        [
+          "Check every enemy piece: is it defended?",
+          "Your knight on e4 can take something for free."
+        ]
+      ],
+      "explain": "The queen on c3 had no defender, so Nxc3 wins it for free. The line 9...Nxc3 leaves Black the queen ahead."
+    },
+    {
+      "id": "p27",
+      "level": "beginner",
+      "themes": [
+        "Hanging piece"
+      ],
+      "fen": "r1b2rk1/ppp2ppp/1bn5/2nQP1q1/8/2P1PN1P/PP2BPP1/RN2K2R w - - 3 14",
+      "line": [
+        "f3g5"
+      ],
+      "hints": [
+        [
+          "Check every enemy piece: is it defended?",
+          "Your knight on f3 can take something for free."
+        ]
+      ],
+      "explain": "The queen on g5 had no defender, so Nxg5 wins it for free. The line 14.Nxg5 leaves White the queen ahead."
+    },
+    {
+      "id": "p28",
+      "level": "beginner",
+      "themes": [
+        "Hanging piece"
+      ],
+      "fen": "r2qk2r/pb1npp1p/3p2p1/2pP3Q/Pnp1P3/2N3PP/1P1B1PB1/R4RK1 b kq - 4 15",
+      "line": [
+        "g6h5"
+      ],
+      "hints": [
+        [
+          "Check every enemy piece: is it defended?",
+          "Your pawn on g6 can take something for free."
+        ]
+      ],
+      "explain": "The queen on h5 had no defender, so gxh5 wins it for free. The line 15...gxh5 leaves Black the queen ahead."
+    },
+    {
+      "id": "p29",
+      "level": "beginner",
+      "themes": [
+        "Hanging piece"
+      ],
+      "fen": "r4nk1/1br2qp1/p3p2p/1P2P3/2p1B3/2P2N2/5PPP/RRQ3K1 b - - 2 26",
+      "line": [
+        "b7e4"
+      ],
+      "hints": [
+        [
+          "Check every enemy piece: is it defended?",
+          "Your bishop on b7 can take something for free."
+        ]
+      ],
+      "explain": "The bishop on e4 had no defender, so Bxe4 wins it for free. The line 26...Bxe4 leaves Black a piece ahead."
+    },
+    {
+      "id": "p30",
+      "level": "beginner",
+      "themes": [
+        "Hanging piece"
+      ],
+      "fen": "1k1r4/p4pp1/2pb2p1/3B4/1P4P1/2P2P2/P1K5/1R6 b - - 0 32",
+      "line": [
+        "c6d5"
+      ],
+      "hints": [
+        [
+          "Check every enemy piece: is it defended?",
+          "Your pawn on c6 can take something for free."
+        ]
+      ],
+      "explain": "The bishop on d5 had no defender, so cxd5 wins it for free. The line 32...cxd5 leaves Black a piece ahead."
+    },
+    {
+      "id": "p31",
+      "level": "beginner",
+      "themes": [
+        "Hanging piece"
+      ],
+      "fen": "2b5/1p2k2p/pR4p1/N7/r7/2K2P2/2P3P1/8 b - - 1 37",
+      "line": [
+        "a4a5"
+      ],
+      "hints": [
+        [
+          "Check every enemy piece: is it defended?",
+          "Your rook on a4 can take something for free."
+        ]
+      ],
+      "explain": "The knight on a5 had no defender, so Rxa5 wins it for free. The line 37...Rxa5 leaves Black a piece ahead."
+    },
+    {
+      "id": "p32",
+      "level": "beginner",
+      "themes": [
+        "Hanging piece"
+      ],
+      "fen": "6k1/5p2/5Pp1/8/p1K2b2/8/7R/8 b - - 0 47",
+      "line": [
+        "f4h2"
+      ],
+      "hints": [
+        [
+          "Check every enemy piece: is it defended?",
+          "Your bishop on f4 can take something for free."
+        ]
+      ],
+      "explain": "The rook on h2 had no defender, so Bxh2 wins it for free. The line 47...Bxh2 leaves Black a rook ahead."
+    },
+    {
+      "id": "p33",
+      "level": "beginner",
+      "themes": [
+        "Mate in 1"
+      ],
+      "mate": true,
+      "fen": "3r1rk1/2pn1pp1/p2bp2p/1p1P2P1/7P/2P2b2/PP3P1q/RB1QRK2 b - - 2 19",
+      "line": [
+        "h2h1"
+      ],
+      "hints": [
+        [
+          "Look at the king's escape squares. Which checks take them all away?",
+          "The queen on h2 starts it."
+        ]
+      ],
+      "explain": "Qh1# is checkmate: the king has no square to go to, the check can't be blocked, and the queen can't be taken."
+    },
+    {
+      "id": "p34",
+      "level": "beginner",
+      "themes": [
+        "Mate in 1"
+      ],
+      "mate": true,
+      "fen": "2Qb1kr1/3B1ppp/1p1Pp2B/p3P3/8/8/PPP2PPP/RN3KNR w - - 1 19",
+      "line": [
+        "c8d8"
+      ],
+      "hints": [
+        [
+          "Look at the king's escape squares. Which checks take them all away?",
+          "The queen on c8 starts it."
+        ]
+      ],
+      "explain": "Qxd8# is checkmate: the king has no square to go to, the check can't be blocked, and the queen can't be taken."
+    },
+    {
+      "id": "p35",
+      "level": "beginner",
+      "themes": [
+        "Mate in 1"
+      ],
+      "mate": true,
+      "fen": "r6r/ppn3Q1/2p1bn1p/4pkNN/2P4P/5P2/PP4P1/R1B1KB1R w KQ - 1 16",
+      "line": [
+        "g7f6"
+      ],
+      "hints": [
+        [
+          "Look at the king's escape squares. Which checks take them all away?",
+          "The queen on g7 starts it."
+        ]
+      ],
+      "explain": "Qxf6# is checkmate: the king has no square to go to, the check can't be blocked, and the queen can't be taken."
+    },
+    {
+      "id": "p36",
+      "level": "beginner",
+      "themes": [
+        "Mate in 1"
+      ],
+      "mate": true,
+      "fen": "rnb1r1k1/ppp2p2/6p1/3p3P/7q/PP1PpN2/1R2BP2/3QK1R1 b - - 0 18",
+      "line": [
+        "h4f2"
+      ],
+      "hints": [
+        [
+          "Look at the king's escape squares. Which checks take them all away?",
+          "The queen on h4 starts it."
+        ]
+      ],
+      "explain": "Qxf2# is checkmate: the king has no square to go to, the check can't be blocked, and the queen can't be taken."
+    },
+    {
+      "id": "p37",
+      "level": "beginner",
+      "themes": [
+        "Mate in 1"
+      ],
+      "mate": true,
+      "fen": "5kr1/5p1p/1p1PBQ2/4P1p1/p7/8/PPP2PPP/RNB2KNR w - - 0 23",
+      "line": [
+        "f6f7"
+      ],
+      "hints": [
+        [
+          "Look at the king's escape squares. Which checks take them all away?",
+          "The queen on f6 starts it."
+        ]
+      ],
+      "explain": "Qxf7# is checkmate: the king has no square to go to, the check can't be blocked, and the queen can't be taken."
+    },
+    {
+      "id": "p38",
+      "level": "beginner",
+      "themes": [
+        "Mate in 1"
+      ],
+      "mate": true,
+      "fen": "r4r1k/1bp2p1p/p4P2/4N1Q1/Pp6/2q1B3/1P4PP/RN3RK1 w - - 1 22",
+      "line": [
+        "g5g7"
+      ],
+      "hints": [
+        [
+          "Look at the king's escape squares. Which checks take them all away?",
+          "The queen on g5 starts it."
+        ]
+      ],
+      "explain": "Qg7# is checkmate: the king has no square to go to, the check can't be blocked, and the queen can't be taken."
+    },
+    {
+      "id": "p39",
+      "level": "beginner",
+      "themes": [
+        "Mate in 1"
+      ],
+      "mate": true,
+      "fen": "2bR1q1k/p6p/5ppB/PpP5/1P1Q3P/6P1/4PP2/R5K1 w - - 7 30",
+      "line": [
+        "d8f8"
+      ],
+      "hints": [
+        [
+          "Look at the king's escape squares. Which checks take them all away?",
+          "The rook on d8 starts it."
+        ]
+      ],
+      "explain": "Rxf8# is checkmate: the king has no square to go to, the check can't be blocked, and the rook can't be taken."
+    },
+    {
+      "id": "p40",
+      "level": "beginner",
+      "themes": [
+        "Mate in 1"
+      ],
+      "mate": true,
+      "fen": "6k1/2p5/1pPp1Q1P/1N2p1p1/p3P3/8/PPP3P1/2K1RB1R w - - 0 30",
+      "line": [
+        "f6g7"
+      ],
+      "hints": [
+        [
+          "Look at the king's escape squares. Which checks take them all away?",
+          "The queen on f6 starts it."
+        ]
+      ],
+      "explain": "Qg7# is checkmate: the king has no square to go to, the check can't be blocked, and the queen can't be taken."
+    },
+    {
+      "id": "p41",
+      "level": "beginner",
+      "themes": [
+        "Mate in 1"
+      ],
+      "mate": true,
+      "fen": "5r1k/p4p1p/3p3q/2pP1R2/P2b2p1/2P5/6rP/3NR2K b - - 0 25",
+      "line": [
+        "h6h2"
+      ],
+      "hints": [
+        [
+          "Look at the king's escape squares. Which checks take them all away?",
+          "The queen on h6 starts it."
+        ]
+      ],
+      "explain": "Qxh2# is checkmate: the king has no square to go to, the check can't be blocked, and the queen can't be taken."
+    },
+    {
+      "id": "p42",
+      "level": "beginner",
+      "themes": [
+        "Mate in 1"
+      ],
+      "mate": true,
+      "fen": "4r1k1/1p1n4/4p1p1/P2p1p2/P4P2/4PK2/2rq2P1/B7 b - - 3 36",
+      "line": [
+        "d2g2"
+      ],
+      "hints": [
+        [
+          "Look at the king's escape squares. Which checks take them all away?",
+          "The queen on d2 starts it."
+        ]
+      ],
+      "explain": "Qxg2# is checkmate: the king has no square to go to, the check can't be blocked, and the queen can't be taken."
+    },
+    {
+      "id": "p43",
+      "level": "beginner",
+      "themes": [
+        "Pin",
+        "Hanging piece"
+      ],
+      "fen": "rbbr2k1/1p2qpp1/p1n4p/2pN4/P3pP2/1N2P2P/1PPB2P1/R2Q1RK1 b - - 0 17",
+      "line": [
+        "d8d5"
+      ],
+      "hints": [
+        [
+          "One of your opponent's pieces is stuck in front of a more valuable one.",
+          "Your rook on d8 can exploit it."
+        ]
+      ],
+      "explain": "The knight on d5 had no defender, so Rxd5 wins it for free. The capture also pins the bishop on d2 to the queen on d1. The line 17...Rxd5 leaves Black a piece ahead."
+    },
+    {
+      "id": "p44",
+      "level": "beginner",
+      "themes": [
+        "Winning material"
+      ],
+      "fen": "r1bqkb1r/ppp2ppp/2n4n/8/2BPp3/4PN2/PP1N1PPP/R1BQ1RK1 b kq - 1 7",
+      "line": [
+        "e4f3"
+      ],
+      "hints": [
+        [
+          "Look for checks, captures and threats, in that order.",
+          "Your pawn on e4 is the piece to move."
+        ]
+      ],
+      "explain": "exf3 wins the knight on f3 for a pawn. A piece is worth about three pawns, so even after the recapture Black comes out ahead."
+    },
+    {
+      "id": "p45",
+      "level": "beginner",
+      "themes": [
+        "Winning material"
+      ],
+      "fen": "rnbq1rk1/2p1bppp/p4n2/1B1pN3/3P4/2N5/PPP2PPP/R1BQ1RK1 b - - 0 9",
+      "line": [
+        "a6b5"
+      ],
+      "hints": [
+        [
+          "Look for checks, captures and threats, in that order.",
+          "Your pawn on a6 is the piece to move."
+        ]
+      ],
+      "explain": "axb5 wins the bishop on b5 for a pawn. A piece is worth about three pawns, so even after the recapture Black comes out ahead."
+    },
+    {
+      "id": "p46",
+      "level": "beginner",
+      "themes": [
+        "Winning material"
+      ],
+      "fen": "3R4/kp4pp/r7/8/5p2/1N1P1P2/2R3PP/q1K5 w - - 0 44",
+      "line": [
+        "b3a1"
+      ],
+      "hints": [
+        [
+          "Look for checks, captures and threats, in that order.",
+          "Your knight on b3 is the piece to move."
+        ]
+      ],
+      "explain": "Nxa1 wins the queen on a1. After 44.Nxa1, White is clearly ahead."
+    },
+    {
+      "id": "p47",
+      "level": "intermediate",
+      "themes": [
+        "Fork",
+        "Winning material"
+      ],
+      "fen": "r2qk2r/p2pbpp1/4pn1p/8/1n1P4/1P2PQPP/3B1P2/RN2KB1R b KQkq - 0 13",
+      "line": [
+        "b4c2",
+        "e1d1",
+        "c2a1"
+      ],
+      "hints": [
+        [
+          "Look for a move that attacks two things at once.",
+          "Your knight on b4 can do it."
+        ],
+        [
+          "Collect what you attacked: the rook on a1."
+        ]
+      ],
+      "explain": "Nc2+ attacks the rook on a1 and the king on e1 at once. The line 13...Nc2+ 14.Kd1 Nxa1 leaves Black a rook ahead."
+    },
+    {
+      "id": "p48",
+      "level": "intermediate",
+      "themes": [
+        "Mate in 2"
+      ],
+      "mate": true,
+      "fen": "r4k1r/pb2b3/n4nQp/2pR4/2Bp1B2/1p6/PPP2PPP/R5K1 w - - 1 24",
+      "line": [
+        "d5d8",
+        "f6e8",
+        "g6f7"
+      ],
+      "hints": [
+        [
+          "Look at the king's escape squares. Which checks take them all away?",
+          "The rook on d5 starts it."
+        ],
+        [
+          "Keep checking: don't give the king time to breathe.",
+          "Your queen on g6 gives the next check."
+        ]
+      ],
+      "explain": "24.Rd8+ Ne8 25.Qf7#, checkmate. Every move is check, so the defender never gets a free move."
+    },
+    {
+      "id": "p49",
+      "level": "intermediate",
+      "themes": [
+        "Mate in 2"
+      ],
+      "mate": true,
+      "fen": "r3k2r/pp3p1p/3q1p2/3p1pP1/8/2B3Q1/PPP5/1K5R w kq - 0 27",
+      "line": [
+        "g3d6",
+        "d5d4",
+        "h1e1"
+      ],
+      "hints": [
+        [
+          "Not every mating attack starts with a check. Which move leaves the king no defence?",
+          "The queen on g3 starts it."
+        ],
+        [
+          "Keep checking: don't give the king time to breathe.",
+          "Your rook on h1 gives the next check."
+        ]
+      ],
+      "explain": "27.Qxd6 d4 28.Re1#, checkmate. Qxd6 is not a check, but it leaves no defence against the mate that follows."
+    },
+    {
+      "id": "p50",
+      "level": "intermediate",
+      "themes": [
+        "Mate in 2"
+      ],
+      "mate": true,
+      "fen": "1k6/pp3p1p/2pn2p1/2B1Q3/q2n4/P4B1P/1P3PP1/6K1 w - - 3 28",
+      "line": [
+        "c5d6",
+        "b8c8",
+        "e5e8"
+      ],
+      "hints": [
+        [
+          "Look at the king's escape squares. Which checks take them all away?",
+          "The bishop on c5 starts it."
+        ],
+        [
+          "Keep checking: don't give the king time to breathe.",
+          "Your queen on e5 gives the next check."
+        ]
+      ],
+      "explain": "28.Bxd6+ Kc8 29.Qe8#, checkmate. Every move is check, so the defender never gets a free move."
+    },
+    {
+      "id": "p51",
+      "level": "intermediate",
+      "themes": [
+        "Mate in 2"
+      ],
+      "mate": true,
+      "fen": "2r3k1/1pp2pp1/5n2/p3n1p1/1P1b2P1/P7/1q2R1Q1/3K4 b - - 10 36",
+      "line": [
+        "b2b1",
+        "d1d2",
+        "e5c4"
+      ],
+      "hints": [
+        [
+          "Look at the king's escape squares. Which checks take them all away?",
+          "The queen on b2 starts it."
+        ],
+        [
+          "Keep checking: don't give the king time to breathe.",
+          "Your knight on e5 gives the next check."
+        ]
+      ],
+      "explain": "36...Qb1+ 37.Kd2 Nc4#, checkmate. Every move is check, so the defender never gets a free move."
+    },
+    {
+      "id": "p52",
+      "level": "intermediate",
+      "themes": [
+        "Mate in 2"
+      ],
+      "mate": true,
+      "fen": "1rr5/p4p1k/3bp1pB/3p4/2qP2P1/1Q5P/5P2/K5R1 b - - 2 36",
+      "line": [
+        "c4b3",
+        "f2f3",
+        "b3b2"
+      ],
+      "hints": [
+        [
+          "Not every mating attack starts with a check. Which move leaves the king no defence?",
+          "The queen on c4 starts it."
+        ],
+        [
+          "Keep checking: don't give the king time to breathe.",
+          "Your queen on b3 gives the next check."
+        ]
+      ],
+      "explain": "36...Qxb3 37.f3 Qb2#, checkmate. Qxb3 is not a check, but it leaves no defence against the mate that follows."
+    },
+    {
+      "id": "p53",
+      "level": "intermediate",
+      "themes": [
+        "Mate in 2"
+      ],
+      "mate": true,
+      "fen": "5rk1/p1pp2p1/1p6/7p/1P5P/P4qP1/5b1K/5R2 b - - 3 28",
+      "line": [
+        "f3g3",
+        "h2h1",
+        "g3h3"
+      ],
+      "hints": [
+        [
+          "Look at the king's escape squares. Which checks take them all away?",
+          "The queen on f3 starts it."
+        ],
+        [
+          "Keep checking: don't give the king time to breathe.",
+          "Your queen on g3 gives the next check."
+        ]
+      ],
+      "explain": "28...Qxg3+ 29.Kh1 Qh3#, checkmate. Every move is check, so the defender never gets a free move."
+    },
+    {
+      "id": "p54",
+      "level": "intermediate",
+      "themes": [
+        "Mate in 2"
+      ],
+      "mate": true,
+      "fen": "8/1p3ppk/1p6/7p/2P4P/3b1nP1/5rN1/2R4K b - - 0 35",
+      "line": [
+        "d3f1",
+        "g3g4",
+        "f1g2"
+      ],
+      "hints": [
+        [
+          "Not every mating attack starts with a check. Which move leaves the king no defence?",
+          "The bishop on d3 starts it."
+        ],
+        [
+          "Take the knight on g2, with check."
+        ]
+      ],
+      "explain": "35...Bf1 36.g4 Bxg2#, checkmate. Bf1 is not a check, but it leaves no defence against the mate that follows."
+    },
+    {
+      "id": "p55",
+      "level": "intermediate",
+      "themes": [
+        "Mate in 2"
+      ],
+      "mate": true,
+      "fen": "3Q4/pkp5/1pN3pp/3R2n1/5p2/6P1/P5KP/8 w - - 1 38",
+      "line": [
+        "d8b8",
+        "b7a6",
+        "b8a7"
+      ],
+      "hints": [
+        [
+          "Look at the king's escape squares. Which checks take them all away?",
+          "The queen on d8 starts it."
+        ],
+        [
+          "Take the pawn on a7, with check."
+        ]
+      ],
+      "explain": "38.Qb8+ Ka6 39.Qxa7#, checkmate. Every move is check, so the defender never gets a free move."
+    },
+    {
+      "id": "p56",
+      "level": "intermediate",
+      "themes": [
+        "Mate in 2"
+      ],
+      "mate": true,
+      "fen": "2r5/pp1k4/7p/1p6/2bP1p1P/3RP3/Pq6/5K2 b - - 4 30",
+      "line": [
+        "c4d3",
+        "f1e1",
+        "b2e2"
+      ],
+      "hints": [
+        [
+          "Look at the king's escape squares. Which checks take them all away?",
+          "The bishop on c4 starts it."
+        ],
+        [
+          "Keep checking: don't give the king time to breathe.",
+          "Your queen on b2 gives the next check."
+        ]
+      ],
+      "explain": "30...Bxd3+ 31.Ke1 Qe2#, checkmate. Every move is check, so the defender never gets a free move."
+    },
+    {
+      "id": "p57",
+      "level": "intermediate",
+      "themes": [
+        "Mate in 2"
+      ],
+      "mate": true,
+      "fen": "5rk1/P5p1/4p2p/4n3/2p2P2/2P2bP1/7q/R1K5 b - - 2 43",
+      "line": [
+        "e5d3",
+        "c1b1",
+        "h2b2"
+      ],
+      "hints": [
+        [
+          "Look at the king's escape squares. Which checks take them all away?",
+          "The knight on e5 starts it."
+        ],
+        [
+          "Keep checking: don't give the king time to breathe.",
+          "Your queen on h2 gives the next check."
+        ]
+      ],
+      "explain": "43...Nd3+ 44.Kb1 Qb2#, checkmate. Every move is check, so the defender never gets a free move."
+    },
+    {
+      "id": "p58",
+      "level": "intermediate",
+      "themes": [
+        "Mate in 2"
+      ],
+      "mate": true,
+      "fen": "1r3k2/6RR/1pp3B1/5Pp1/pPP5/P7/7P/5K2 w - - 2 46",
+      "line": [
+        "f5f6",
+        "g5g4",
+        "h7h8"
+      ],
+      "hints": [
+        [
+          "Not every mating attack starts with a check. Which move leaves the king no defence?",
+          "The pawn on f5 starts it."
+        ],
+        [
+          "Keep checking: don't give the king time to breathe.",
+          "Your rook on h7 gives the next check."
+        ]
+      ],
+      "explain": "46.f6 g4 47.Rh8#, checkmate. f6 is not a check, but it leaves no defence against the mate that follows."
+    },
+    {
+      "id": "p59",
+      "level": "intermediate",
+      "themes": [
+        "Mate in 2"
+      ],
+      "mate": true,
+      "fen": "7k/1p5p/3p2p1/3P4/5bR1/7P/r5P1/5qBK b - - 0 41",
+      "line": [
+        "a2a1",
+        "g2g3",
+        "f1g1"
+      ],
+      "hints": [
+        [
+          "Not every mating attack starts with a check. Which move leaves the king no defence?",
+          "The rook on a2 starts it."
+        ],
+        [
+          "Take the bishop on g1, with check."
+        ]
+      ],
+      "explain": "41...Ra1 42.g3 Qxg1#, checkmate. Ra1 is not a check, but it leaves no defence against the mate that follows."
+    },
+    {
+      "id": "p60",
+      "level": "advanced",
+      "themes": [
+        "Fork",
+        "Winning material"
+      ],
+      "fen": "3q1rk1/1p1b1ppp/1pnQn3/8/1p6/2P2BPP/R1N2P2/5RK1 b - - 0 20",
+      "line": [
+        "b4b3",
+        "a2b2",
+        "b3c2"
+      ],
+      "hints": [
+        [
+          "Look for a move that attacks two things at once.",
+          "Your pawn on b4 can do it."
+        ],
+        [
+          "Collect what you attacked: the knight on c2."
+        ]
+      ],
+      "explain": "b3 attacks the rook on a2 and the knight on c2 at once. The line 20...b3 21.Rb2 bxc2 leaves Black two points of material ahead."
+    },
+    {
+      "id": "p61",
+      "level": "advanced",
+      "themes": [
+        "Mate in 3"
+      ],
+      "mate": true,
+      "fen": "r1k1r3/1p3ppp/2n5/8/p2p1N2/3P2Q1/bqRK1PPP/R7 b - - 1 29",
+      "line": [
+        "b2b4",
+        "c2c3",
+        "b4c3",
+        "d2d1",
+        "e8e1"
+      ],
+      "hints": [
+        [
+          "Look at the king's escape squares. Which checks take them all away?",
+          "The queen on b2 starts it."
+        ],
+        [
+          "Take the rook on c3, with check."
+        ],
+        [
+          "Keep checking: don't give the king time to breathe.",
+          "Your rook on e8 gives the next check."
+        ]
+      ],
+      "explain": "29...Qb4+ 30.Rc3 Qxc3+ 31.Kd1 Re1#, checkmate. Every move is check, so the defender never gets a free move."
+    },
+    {
+      "id": "p62",
+      "level": "advanced",
+      "themes": [
+        "Mate in 3"
+      ],
+      "mate": true,
+      "fen": "7k/2p5/1pPp1rQ1/pN2p1pP/4P3/8/PPP3P1/2K1RB1R w - - 0 28",
+      "line": [
+        "g6f6",
+        "h8g8",
+        "h5h6",
+        "a5a4",
+        "f6g7"
+      ],
+      "hints": [
+        [
+          "Look at the king's escape squares. Which checks take them all away?",
+          "The queen on g6 starts it."
+        ],
+        [
+          "Not a check this time: a quiet move with your pawn on h5."
+        ],
+        [
+          "Keep checking: don't give the king time to breathe.",
+          "Your queen on f6 gives the next check."
+        ]
+      ],
+      "explain": "28.Qxf6+ Kg8 29.h6 a4 30.Qg7#, checkmate. h6 is not a check, but it leaves no defence against the mate that follows."
+    },
+    {
+      "id": "p63",
+      "level": "advanced",
+      "themes": [
+        "Mate in 3"
+      ],
+      "mate": true,
+      "fen": "r3b1k1/5rp1/2p1P2p/1p5P/1P6/p1Pp1Bq1/P5P1/5KR1 b - - 0 34",
+      "line": [
+        "f7f3",
+        "g2f3",
+        "g3f3",
+        "f1e1",
+        "f3e2"
+      ],
+      "hints": [
+        [
+          "Look at the king's escape squares. Which checks take them all away?",
+          "The rook on f7 starts it."
+        ],
+        [
+          "Take the pawn on f3, with check."
+        ],
+        [
+          "Keep checking: don't give the king time to breathe.",
+          "Your queen on f3 gives the next check."
+        ]
+      ],
+      "explain": "34...Rxf3+ 35.gxf3 Qxf3+ 36.Ke1 Qe2#, checkmate. Every move is check, so the defender never gets a free move."
+    },
+    {
+      "id": "p64",
+      "level": "advanced",
+      "themes": [
+        "Mate in 3"
+      ],
+      "mate": true,
+      "fen": "5Bk1/p3Q2r/b2p1pp1/1p1P4/3N2P1/P1N5/1PP2P2/2K3R1 w - - 5 28",
+      "line": [
+        "f8g7",
+        "h7g7",
+        "e7e8",
+        "g8h7",
+        "g1h1"
+      ],
+      "hints": [
+        [
+          "Not every mating attack starts with a check. Which move leaves the king no defence?",
+          "The bishop on f8 starts it."
+        ],
+        [
+          "Keep checking: don't give the king time to breathe.",
+          "Your queen on e7 gives the next check."
+        ],
+        [
+          "Keep checking: don't give the king time to breathe.",
+          "Your rook on g1 gives the next check."
+        ]
+      ],
+      "explain": "28.Bg7 Rxg7 29.Qe8+ Kh7 30.Rh1#, checkmate. Bg7 is not a check, but it leaves no defence against the mate that follows."
+    },
+    {
+      "id": "p65",
+      "level": "advanced",
+      "themes": [
+        "Mate in 3"
+      ],
+      "mate": true,
+      "fen": "r2k4/p3pp1p/b2pB3/P2PP1P1/2p2n1p/5q1P/7K/6R1 b - - 6 38",
+      "line": [
+        "a8b8",
+        "g5g6",
+        "b8b2",
+        "g1g2",
+        "f3g2"
+      ],
+      "hints": [
+        [
+          "Not every mating attack starts with a check. Which move leaves the king no defence?",
+          "The rook on a8 starts it."
+        ],
+        [
+          "Keep checking: don't give the king time to breathe.",
+          "Your rook on b8 gives the next check."
+        ],
+        [
+          "Take the rook on g2, with check."
+        ]
+      ],
+      "explain": "38...Rb8 39.g6 Rb2+ 40.Rg2 Qxg2#, checkmate. Rb8 is not a check, but it leaves no defence against the mate that follows."
+    },
+    {
+      "id": "p66",
+      "level": "advanced",
+      "themes": [
+        "Mate in 3"
+      ],
+      "mate": true,
+      "fen": "5k1r/6p1/3r1nB1/p2b2Bp/2p5/2P5/P1P2P1P/1R2R1K1 w - - 0 25",
+      "line": [
+        "b1b8",
+        "d6d8",
+        "b8d8",
+        "f6e8",
+        "e1e8"
+      ],
+      "hints": [
+        [
+          "Look at the king's escape squares. Which checks take them all away?",
+          "The rook on b1 starts it."
+        ],
+        [
+          "Take the rook on d8, with check."
+        ],
+        [
+          "Take the knight on e8, with check."
+        ]
+      ],
+      "explain": "25.Rb8+ Rd8 26.Rxd8+ Ne8 27.Rexe8#, checkmate. Every move is check, so the defender never gets a free move."
+    },
+    {
+      "id": "p67",
+      "level": "advanced",
+      "themes": [
+        "Mate in 3"
+      ],
+      "mate": true,
+      "fen": "r5k1/1pq3p1/p6p/P4p1P/4pP2/Rp2n3/5KP1/8 b - - 1 36",
+      "line": [
+        "c7c2",
+        "f2e1",
+        "a8d8",
+        "g2g3",
+        "c2d2"
+      ],
+      "hints": [
+        [
+          "Look at the king's escape squares. Which checks take them all away?",
+          "The queen on c7 starts it."
+        ],
+        [
+          "Not a check this time: a quiet move with your rook on a8."
+        ],
+        [
+          "Keep checking: don't give the king time to breathe.",
+          "Your queen on c2 gives the next check."
+        ]
+      ],
+      "explain": "36...Qc2+ 37.Ke1 Rd8 38.g3 Qd2#, checkmate. Rd8 is not a check, but it leaves no defence against the mate that follows."
+    },
+    {
+      "id": "p68",
+      "level": "advanced",
+      "themes": [
+        "Mate in 3"
+      ],
+      "mate": true,
+      "fen": "3nk2B/1p3pQ1/5b1p/2p2q2/2P3P1/6P1/5P2/3R2K1 w - - 0 38",
+      "line": [
+        "g7g8",
+        "e8e7",
+        "g8d8",
+        "e7e6",
+        "d8d6"
+      ],
+      "hints": [
+        [
+          "Look at the king's escape squares. Which checks take them all away?",
+          "The queen on g7 starts it."
+        ],
+        [
+          "Take the knight on d8, with check."
+        ],
+        [
+          "Keep checking: don't give the king time to breathe.",
+          "Your queen on d8 gives the next check."
+        ]
+      ],
+      "explain": "38.Qg8+ Ke7 39.Qxd8+ Ke6 40.Qd6#, checkmate. Every move is check, so the defender never gets a free move."
     }
   ]
 }
