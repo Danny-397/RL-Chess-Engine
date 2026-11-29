@@ -244,8 +244,8 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Progress, kept in this browser only (no accounts). Stage 4 builds the
-  // overview on top of it.
+  // Progress, kept in this browser only (no accounts): completed lessons,
+  // solved puzzles (and whether on the first try), move accuracy, recent activity.
   // ---------------------------------------------------------------------------
   const STORE_KEY = 'rlchess.learn.v1';
   const Store = {
@@ -264,6 +264,7 @@
       d.recent = [Object.assign({ at: Date.now() }, entry), ...d.recent.filter(r => !(r.kind === entry.kind && r.id === entry.id))].slice(0, 12);
       this.save();
     },
+    reset() { this.data = null; try { localStorage.removeItem(STORE_KEY); } catch (e) { /* ok */ } this.load(); },
     lessonDone(id) { return !!this.load().lessons[id]; },
     puzzle(id) { return this.load().puzzles[id] || null; },
     attemptPuzzle(id) {
@@ -717,6 +718,82 @@
     });
   }
 
+  // ---- overview: progress, the two activities, recent activity ----
+  // The level is read from what you've finished, not chosen: mostly lessons,
+  // with puzzles at a level counting toward it too.
+  function currentLevel() {
+    const { L, P } = content;
+    const done = (lv) => L.lessons.filter(l => l.level === lv && Store.lessonDone(l.id)).length;
+    const total = (lv) => L.lessons.filter(l => l.level === lv).length;
+    const solved = (lv) => P.puzzles.filter(p => p.level === lv && (Store.puzzle(p.id) || {}).solved).length;
+    if (done('advanced') >= total('advanced') / 2 || (done('intermediate') >= total('intermediate') * .75 && solved('advanced') >= 3)) return 'Advanced';
+    if (done('beginner') >= total('beginner') - 1 || done('intermediate') >= 3 || solved('intermediate') >= 4) return 'Intermediate';
+    return 'Beginner';
+  }
+  function ago(t) {
+    const s = Math.max(1, Math.round((Date.now() - t) / 1000));
+    if (s < 60) return 'just now';
+    const m = Math.round(s / 60); if (m < 60) return `${m} min ago`;
+    const h = Math.round(m / 60); if (h < 24) return `${h} h ago`;
+    const d = Math.round(h / 24); return d === 1 ? 'yesterday' : `${d} days ago`;
+  }
+  function overview() {
+    const { L, P } = content;
+    const d = Store.load();
+    const lessonsDone = L.lessons.filter(l => Store.lessonDone(l.id)).length;
+    const solved = P.puzzles.filter(p => (Store.puzzle(p.id) || {}).solved).length;
+    const tries = d.moves.right + d.moves.wrong;
+    const acc = tries ? Math.round(100 * d.moves.right / tries) + '%' : '–';
+    const nextLesson = L.lessons.find(l => !Store.lessonDone(l.id));
+    const nextPz = nextPuzzle(null);
+    const fresh = !lessonsDone && !solved && !tries;
+    const recent = d.recent.slice(0, 6).map(r => `
+      <li><a class="lrow" href="#learn/${r.kind === 'lesson' ? 'lessons' : 'puzzles'}/${esc(r.id)}" data-go="${r.kind === 'lesson' ? 'lessons' : 'puzzles'}/${esc(r.id)}">
+        <span class="lrow-n">${r.kind === 'lesson' ? 'Lesson' : 'Puzzle'}</span>
+        <span class="lrow-main"><span class="lrow-title">${esc(r.title)}</span><span class="lrow-sum">${esc(r.result)}</span></span>
+        <span class="lrow-state">${ago(r.at)}</span></a></li>`).join('');
+    view.innerHTML = `
+      <div class="overview">
+        <dl class="lv-stats">
+          <div><dt>Lessons completed</dt><dd>${lessonsDone}<span> / ${L.lessons.length}</span></dd></div>
+          <div><dt>Puzzles solved</dt><dd>${solved}<span> / ${P.puzzles.length}</span></dd></div>
+          <div><dt>Current level</dt><dd>${currentLevel()}</dd></div>
+          <div><dt>Accuracy</dt><dd>${acc}${tries ? `<span> of ${tries} moves</span>` : ''}</dd></div>
+        </dl>
+        ${fresh ? '<p class="lv-fresh">New here? Start with <a href="#learn/lessons/board-and-pieces" data-go="lessons/board-and-pieces">the first lesson</a> if you are learning the rules, or jump to <a href="#learn/lessons/forks" data-go="lessons/forks">Forks</a> or the <a href="#learn/puzzles" data-go="puzzles">puzzles</a> if you already play.</p>' : ''}
+        <div class="lv-acts">
+          <section class="lv-act">
+            <h2>Lessons</h2>
+            <p>${L.lessons.length} lessons from how the pieces move to pawn breakthroughs, including six openings to play move by move as White and as Black. Each teaches one idea and then asks you to find it on the board.</p>
+            <p class="lv-act-meta">${lessonsDone} of ${L.lessons.length} completed</p>
+            <div class="btn-row">
+              ${nextLesson ? `<a class="btn primary" href="#learn/lessons/${nextLesson.id}" data-go="lessons/${nextLesson.id}">${lessonsDone ? 'Continue: ' + esc(nextLesson.title) : 'Start the first lesson'}</a>` : ''}
+              <a class="text-link" href="#learn/lessons" data-go="lessons">All lessons</a>
+            </div>
+          </section>
+          <section class="lv-act">
+            <h2>Puzzles</h2>
+            <p>${P.puzzles.length} original positions built on classic patterns: mates in one to three, forks, pins, skewers, discovered attacks, defence and combinations. Find the move; the opponent answers, and longer solutions are checked move by move.</p>
+            <p class="lv-act-meta">${solved} of ${P.puzzles.length} solved</p>
+            <div class="btn-row">
+              ${nextPz ? `<a class="btn${nextLesson ? '' : ' primary'}" href="#learn/puzzles/${nextPz.id}" data-go="puzzles/${nextPz.id}">${solved ? 'Next puzzle' : 'Solve a puzzle'}</a>` : ''}
+              <a class="text-link" href="#learn/puzzles" data-go="puzzles">All puzzles</a>
+            </div>
+          </section>
+        </div>
+        <section class="lv-recent">
+          <h2 class="label">Recent activity</h2>
+          ${recent ? `<ol class="lrows">${recent}</ol>` : '<p class="lv-empty">Nothing yet. Completed lessons and solved puzzles will show up here.</p>'}
+        </section>
+        <p class="lv-note">Progress is saved in this browser only. There is no account and nothing is sent anywhere.${tries ? ' <button type="button" class="text-link lv-reset">Reset progress</button>' : ''}</p>
+      </div>`;
+    const reset = view.querySelector('.lv-reset');
+    if (reset) reset.addEventListener('click', () => {
+      if (!confirm('Reset all lesson and puzzle progress in this browser?')) return;
+      Store.reset(); overview();
+    });
+  }
+
   // ---------------------------------------------------------------------------
   // Routing: '' overview | 'lessons' | 'lessons/<id>' | 'puzzles'
   // ---------------------------------------------------------------------------
@@ -737,7 +814,7 @@
     else if (known === 'lessons') lessonsList();
     else if (known === 'puzzles' && id) puzzleView(id);
     else if (known === 'puzzles') puzzlesList();
-    else view.innerHTML = '<p class="learn-loading">Overview.</p>';
+    else overview();
   }
 
   window.Learn = { route };
