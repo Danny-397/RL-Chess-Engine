@@ -265,6 +265,20 @@
       this.save();
     },
     lessonDone(id) { return !!this.load().lessons[id]; },
+    puzzle(id) { return this.load().puzzles[id] || null; },
+    attemptPuzzle(id) {
+      const d = this.load();
+      const p = d.puzzles[id] || (d.puzzles[id] = { solved: false, firstTry: false, attempts: 0 });
+      p.attempts += 1; this.save();
+    },
+    finishPuzzle(pz, clean, title) {
+      const d = this.load();
+      const p = d.puzzles[pz.id] || (d.puzzles[pz.id] = { solved: false, firstTry: false, attempts: 1 });
+      const first = !p.solved && clean && p.attempts <= 1;
+      p.solved = true; p.firstTry = p.firstTry || first; p.at = Date.now();
+      this.save();
+      this.activity({ kind: 'puzzle', id: pz.id, title, result: clean ? 'Solved' : 'Solved with help' });
+    },
     finishLesson(lesson, helped) {
       const d = this.load();
       const prev = d.lessons[lesson.id];
@@ -538,6 +552,157 @@
     });
   }
 
+  // ---- puzzles ----
+  const THEME_ORDER = ['Mate in 1', 'Mate in 2', 'Mate in 3', 'Fork', 'Pin', 'Skewer', 'Hanging piece',
+    'Discovered attack', 'Defence', 'Winning material', 'Combination'];
+  const filter = { level: 'all', theme: 'all' };
+  try { Object.assign(filter, JSON.parse(sessionStorage.getItem('rlchess.learn.filter') || '{}')); } catch (e) { /* default filter */ }
+  const saveFilter = () => { try { sessionStorage.setItem('rlchess.learn.filter', JSON.stringify(filter)); } catch (e) { /* ok */ } };
+  const puzzleTitle = (pz) => `Puzzle ${content.P.puzzles.indexOf(pz) + 1}`;
+  const sideName = (fen) => (fen.split(' ')[1] === 'w' ? 'White' : 'Black');
+  function promptFor(pz) {
+    if (pz.prompt) return pz.prompt;
+    const n = { 'Mate in 1': 1, 'Mate in 2': 2, 'Mate in 3': 3 }[pz.themes.find(t => t.startsWith('Mate in'))];
+    return n ? `${sideName(pz.fen)} to move. Checkmate in ${n}.` : `${sideName(pz.fen)} to move. Find the best move.`;
+  }
+  function filtered() {
+    return content.P.puzzles.filter(p => (filter.level === 'all' || p.level === filter.level) &&
+      (filter.theme === 'all' || p.themes.includes(filter.theme)));
+  }
+  // The next puzzle in the current selection after `afterId`, preferring unsolved ones.
+  function nextPuzzle(afterId) {
+    const list = filtered();
+    if (!list.length) return null;
+    const start = afterId ? list.findIndex(p => p.id === afterId) + 1 : 0;
+    const order = list.map((_, i) => list[(start + i) % list.length]).filter(p => p.id !== afterId);
+    return order.find(p => !(Store.puzzle(p.id) || {}).solved) || order[0] || null;
+  }
+
+  function puzzlesList() {
+    const { P } = content;
+    const themes = THEME_ORDER.filter(t => P.puzzles.some(p => p.themes.includes(t)));
+    const list = filtered();
+    const solvedN = list.filter(p => (Store.puzzle(p.id) || {}).solved).length;
+    const lv = ['all', 'beginner', 'intermediate', 'advanced'];
+    const rows = list.map(p => {
+      const st = Store.puzzle(p.id) || {};
+      const state = st.solved ? (st.firstTry ? 'Solved first try' : 'Solved') : (st.attempts ? 'Tried' : 'Unsolved');
+      return `<li><a class="lrow prow${st.solved ? ' done' : ''}" href="#learn/puzzles/${p.id}" data-go="puzzles/${p.id}">
+        <span class="lrow-n">${String(P.puzzles.indexOf(p) + 1).padStart(2, '0')}</span>
+        <span class="lrow-main"><span class="lrow-title">${esc(p.themes.join(', '))}</span><span class="lrow-sum">${esc(LEVEL_NAMES[p.level])} · ${esc(sideName(p.fen))} to move</span></span>
+        <span class="lrow-state">${state}</span></a></li>`;
+    }).join('');
+    const nxt = nextPuzzle(null);
+    const narrowed = filter.level !== 'all' || filter.theme !== 'all';
+    view.innerHTML = `
+      <div class="puzzles-list">
+        <div class="pz-filters">
+          <div class="pz-filter"><span class="label">Difficulty</span>
+            <div class="opp-switch pz-levels" role="radiogroup" aria-label="Difficulty">
+              ${lv.map(l => `<button type="button" role="radio" data-level="${l}" aria-checked="${filter.level === l}">${l === 'all' ? 'All' : LEVEL_NAMES[l]}</button>`).join('')}
+            </div>
+          </div>
+          <div class="pz-filter"><span class="label">Theme</span>
+            <div class="optrow pz-theme"><select aria-label="Theme">
+              <option value="all">All themes</option>
+              ${themes.map(t => `<option value="${esc(t)}"${filter.theme === t ? ' selected' : ''}>${esc(t)}</option>`).join('')}
+            </select></div>
+          </div>
+        </div>
+        <div class="pz-start">
+          <p class="pz-count">${solvedN} of ${list.length} solved${narrowed ? ' in this selection' : ''}</p>
+          ${nxt ? `<a class="btn primary" href="#learn/puzzles/${nxt.id}" data-go="puzzles/${nxt.id}">${solvedN ? 'Next unsolved puzzle' : 'Start solving'}</a>` : ''}
+        </div>
+        ${list.length ? `<ol class="lrows">${rows}</ol>` : '<p class="learn-loading">No puzzles match this selection.</p>'}
+      </div>`;
+    view.querySelectorAll('.pz-levels [data-level]').forEach(b => b.addEventListener('click', () => {
+      filter.level = b.dataset.level; saveFilter(); puzzlesList();
+    }));
+    view.querySelector('.pz-theme select').addEventListener('change', e => { filter.theme = e.target.value; saveFilter(); puzzlesList(); });
+  }
+
+  function puzzleView(id) {
+    const { P } = content;
+    const pz = P.puzzles.find(p => p.id === id);
+    if (!pz) { go('puzzles'); return; }
+    const n = P.puzzles.indexOf(pz) + 1;
+    view.innerHTML = `
+      <div class="puzzle">
+        <div class="puzzle-board"><div class="lb-host"></div></div>
+        <div class="puzzle-intro">
+          <p class="crumbs"><a href="#learn/puzzles" data-go="puzzles">Puzzles</a> <span aria-hidden="true">/</span> Puzzle ${n} <span class="crumb-n">of ${P.puzzles.length}</span></p>
+          <h2 class="lesson-title pz-prompt">${esc(promptFor(pz))}</h2>
+          <dl class="pz-meta">
+            <div><dt>Difficulty</dt><dd>${esc(LEVEL_NAMES[pz.level])}</dd></div>
+            <div><dt>Themes</dt><dd>${esc(pz.themes.join(', '))}</dd></div>
+            <div><dt>Progress</dt><dd class="pz-progress"></dd></div>
+          </dl>
+        </div>
+        <div class="puzzle-work">
+          <div class="feedback" aria-live="polite"><p class="fb-main"></p><p class="fb-sub"></p></div>
+          <p class="hint-text" aria-live="polite"></p>
+          <div class="ex-controls">
+            <button class="btn ghost" data-act="hint">Hint</button>
+            <button class="btn ghost" data-act="back">Back</button>
+            <button class="btn ghost" data-act="restart">Restart</button>
+            <button class="btn ghost" data-act="solution">Solution</button>
+          </div>
+          <div class="explain" hidden><p class="label">Solution</p><p class="explain-text"></p></div>
+          <div class="ex-next">
+            <button class="btn" data-act="nextpz">Next puzzle</button>
+            <a class="text-link" href="#learn/puzzles" data-go="puzzles">All puzzles</a>
+          </div>
+        </div>
+      </div>`;
+    const $ = (s) => view.querySelector(s);
+    let attempted = false;
+    const markAttempt = () => { if (!attempted) { attempted = true; Store.attemptPuzzle(pz.id); } };
+    const ui = {
+      update(x) {
+        $('.pz-progress').textContent = x.done ? 'Solved' : `Move ${Math.min(x.myIndex + 1, x.myTotal)} of ${x.myTotal}`;
+        $('[data-act=back]').disabled = x.ply === 0 || x.busy;
+        $('[data-act=hint]').disabled = x.done;
+        $('[data-act=solution]').disabled = x.done;
+      },
+      feedback(kind, main, sub) {
+        const fb = $('.feedback'); fb.className = 'feedback' + (kind ? ' ' + kind : '');
+        $('.fb-main').textContent = main; $('.fb-sub').textContent = sub;
+        if (kind) { $('.hint-text').textContent = ''; markAttempt(); }
+      },
+      hint(text, k, of) { $('.hint-text').textContent = `Hint ${k} of ${of}: ${text}`; },
+      solved(x) {
+        markAttempt();
+        $('.explain').hidden = false;
+        $('.explain-text').textContent = pz.explain;
+        const clean = !x.helped && x.errors === 0;
+        Store.finishPuzzle(pz, !x.helped, puzzleTitle(pz));
+        $('.fb-sub').textContent = clean ? 'Solved on the first try.' : (x.helped ? 'Solved with help. It stays on your list to try again.' : 'Solved.');
+        $('[data-act=nextpz]').classList.add('primary');
+        ui.update(x);
+      },
+    };
+    const board = new LearnBoard($('.lb-host'), {
+      onMove: mv => ex && ex.onMove(mv),
+      onIllegal: (f, t, p) => ex && ex.onIllegal(f, t, p),
+    });
+    let ex = null;
+    const start = () => {
+      $('.explain').hidden = true; $('[data-act=nextpz]').classList.remove('primary');
+      ui.feedback('', '', ''); $('.hint-text').textContent = '';
+      ex = new Exercise(board, pz, ui);
+    };
+    current = { board };
+    start();
+    $('.ex-controls').addEventListener('click', e => {
+      const act = e.target.closest('[data-act]'); if (!act || !ex) return;
+      ({ hint: () => ex.hint(), back: () => ex.back(), restart: () => { ex.helped = false; start(); }, solution: () => ex.solution() })[act.dataset.act]();
+    });
+    $('[data-act=nextpz]').addEventListener('click', () => {
+      const nx = nextPuzzle(pz.id);
+      go(nx ? 'puzzles/' + nx.id : 'puzzles');
+    });
+  }
+
   // ---------------------------------------------------------------------------
   // Routing: '' overview | 'lessons' | 'lessons/<id>' | 'puzzles'
   // ---------------------------------------------------------------------------
@@ -556,7 +721,8 @@
     }
     if (known === 'lessons' && id) lessonView(id);
     else if (known === 'lessons') lessonsList();
-    else if (known === 'puzzles') view.innerHTML = '<p class="learn-loading">Puzzles are on their way.</p>';
+    else if (known === 'puzzles' && id) puzzleView(id);
+    else if (known === 'puzzles') puzzlesList();
     else view.innerHTML = '<p class="learn-loading">Overview.</p>';
   }
 
