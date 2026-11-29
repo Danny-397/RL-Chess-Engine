@@ -478,6 +478,30 @@ main:focus { outline: none; }
   .learn.compact .learn-head .lead { display: none; }
   .learn.compact .learn-tabs { margin-bottom: var(--s-5); }
 
+  /* overview: four figures, the two activities, recent activity */
+  .lv-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-5); margin: 0 0 var(--s-6); }
+  .lv-stats > div { border-top: 1px solid var(--rule-strong); padding-top: var(--s-3); }
+  .lv-stats dt { font: 600 11px/1.3 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+  /* figures in the sans: the serif's old-style numerals make 1 read as I */
+  .lv-stats dd { margin: var(--s-2) 0 0; font-weight: 600; font-size: 28px; line-height: 1.15; letter-spacing: -.01em; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .lv-stats dd span { font-family: var(--sans); font-weight: 400; font-size: 14px; color: var(--ink-3); margin-left: 4px; }
+  .lv-fresh { margin: 0 0 var(--s-6); color: var(--ink-2); max-width: 680px; }
+  .lv-acts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-7); padding: var(--s-5) 0 var(--s-7); border-top: 1px solid var(--rule); }
+  .lv-act h2 { font-family: var(--serif); font-weight: 600; font-size: 28px; line-height: 1.15; margin: 0 0 var(--s-3); }
+  .lv-act p { margin: 0 0 var(--s-3); color: var(--ink-2); max-width: 520px; }
+  .lv-act .lv-act-meta { font-size: 13px; color: var(--ink-3); font-variant-numeric: tabular-nums; margin-bottom: var(--s-4); }
+  .lv-recent { border-top: 1px solid var(--rule); padding-top: var(--s-5); }
+  .lv-recent .label { margin: 0 0 var(--s-4); }
+  .lv-recent .lrow { grid-template-columns: 60px 1fr auto; }
+  .lv-empty { margin: 0; color: var(--ink-3); font-size: 14px; }
+  .lv-note { margin: var(--s-6) 0 0; font-size: 13px; color: var(--ink-3); }
+  .lv-note .text-link { font-size: 13px; margin-left: var(--s-2); }
+  @media (max-width: 860px) {
+    .lv-stats { grid-template-columns: 1fr 1fr; gap: var(--s-4) var(--s-5); }
+    .lv-acts { grid-template-columns: 1fr; gap: var(--s-6); }
+  }
+  @media (max-width: 640px) { .lv-stats dd { font-size: 24px; } }
+
   /* lessons list: level on the left, hairline rows on the right (like .section-head) */
   .lgroup { display: grid; grid-template-columns: 260px 1fr; gap: var(--s-6); padding: var(--s-5) 0 var(--s-7); border-top: 1px solid var(--rule); }
   .lgroup:first-child { border-top: 0; padding-top: 0; }
