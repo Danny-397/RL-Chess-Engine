@@ -24,6 +24,11 @@ in your browser at [rlchess.xyz](https://rlchess.xyz/), alongside a classical al
 engine. Around it is a controlled, multi-seed study of how self-play training behaves
 at small scale.
 
+<p align="center">
+  <img src="assets/readme_board.svg" width="360"
+       alt="An animated board replaying the Italian Game, Moller Attack, from 1.e4 to 14.Nxh7: the same line the home page of rlchess.xyz plays on a loop." />
+</p>
+
 ## The research question
 
 Self-play at hobby scale tends to collapse into threefold repetition within a few
@@ -143,6 +148,7 @@ prove they're correct:
 | `analysis.py`    | Engine move recommendations + win-probability (powers `hint`/`analyze`). |
 | `main.py`        | CLI entry point: `--mode train` / `play` / `eval` / `analyze` / `serve`. |
 | `web/`           | Optional FastAPI backend + chessboard.js front-end (browser play). |
+| `tools/build_readme_board.py` | Rebuilds the animated board above (`assets/readme_board.svg`). |
 | `tests/`         | Pytest suite covering encoding, model, search, self-play and evaluation. |
 
 ---
