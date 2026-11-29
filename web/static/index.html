@@ -125,8 +125,16 @@ main:focus { outline: none; }
     nav button { font-size: 13.5px; }
   }
   @media (max-width: 400px) { .brand .long { display: none; } nav { gap: 14px; } }
-  /* Five tabs don't fit beside the brand on small phones; the brand already goes home. */
-  @media (max-width: 440px) { .brand { white-space: nowrap; } nav button[data-tab="home"] { display: none; } }
+  /* Small phones: the brand already goes home, so Home is hidden, and the tab
+     row scrolls sideways (the cut-off last tab shows there is more). */
+  @media (max-width: 900px) {
+    .brand { white-space: nowrap; flex: none; }
+    nav { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+    nav::-webkit-scrollbar { display: none; }
+    nav button { flex: none; }
+    nav button.active::after { bottom: 0; }      /* the scroll box would clip it at -1px */
+  }
+  @media (max-width: 640px) { .brand .long { display: none; } nav button[data-tab="home"] { display: none; } }
 
   main { max-width: 1320px; margin: 0 auto; padding: 0 var(--s-6); }
   main:focus { outline: none; }
@@ -464,19 +472,38 @@ main:focus { outline: none; }
   .learn { padding: var(--s-8) 0 var(--s-6); }
   .learn-head h1 { font-family: var(--serif); font-weight: 600; font-size: clamp(36px, 4.4vw, 50px); line-height: 1.08; margin: 0 0 var(--s-3); letter-spacing: -.005em; }
   .learn-head .lead { font-size: 18px; color: var(--ink-2); margin: 0 0 var(--s-6); max-width: 640px; }
-  .learn-tabs { display: flex; gap: var(--s-5); border-bottom: 1px solid var(--rule); margin-bottom: var(--s-6); }
-  .learn-tabs button { position: relative; height: 40px; padding: 0; background: none; border: 0; cursor: pointer;
+  /* catalog: group switcher (same underline as the header nav) and a search field */
+  .lc-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3) var(--s-6);
+    border-bottom: 1px solid var(--rule); margin-bottom: var(--s-6); }
+  .lc-groups { display: flex; gap: var(--s-5); overflow-x: auto; scrollbar-width: none; }
+  .lc-groups::-webkit-scrollbar { display: none; }
+  .lc-groups button { position: relative; height: 44px; padding: 0; background: none; border: 0; cursor: pointer; white-space: nowrap;
     font: 500 14px var(--sans); color: var(--ink-2); transition: color var(--fast) var(--ease); }
-  .learn-tabs button:hover { color: var(--ink); }
-  .learn-tabs button[aria-selected="true"] { color: var(--ink); }
-  .learn-tabs button[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--brass); }
+  .lc-groups button:hover { color: var(--ink); }
+  .lc-groups button[aria-checked="true"] { color: var(--ink); }
+  .lc-groups button[aria-checked="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--brass); }
+  .lc-search input { width: 300px; max-width: 100%; height: 34px; padding: 0 10px; margin-bottom: 5px;
+    font: 400 14px var(--sans); color: var(--ink); background: var(--table-2);
+    border: 1px solid var(--rule-strong); border-radius: var(--r); }
+  .lc-search input::placeholder { color: var(--ink-3); }
+  .lc-search input:hover, .lc-search input:focus { border-color: var(--brass); outline: none; }
+  .lc-search input:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+  .lc-none { margin-bottom: var(--s-7); }
+  .catalog .lv-recent { margin-top: var(--s-2); }
+  @media (max-width: 640px) {
+    /* stacked: the group row scrolls sideways inside the page width */
+    .lc-tools { display: block; border-bottom: 0; }
+    .lc-groups { width: 100%; gap: var(--s-4); border-bottom: 1px solid var(--rule); }
+    .lc-search { display: block; margin-top: var(--s-3); }
+    .lc-search input { width: 100%; margin-bottom: 0; }
+  }
   .learn-loading { color: var(--ink-3); font-size: 14px; }
   .learn [hidden] { display: none !important; }
   /* Inside a lesson or puzzle the page header steps back so the board fits the screen. */
   .learn.compact { padding-top: var(--s-5); }
   .learn.compact .learn-head h1 { font-size: 26px; margin-bottom: var(--s-3); }
   .learn.compact .learn-head .lead { display: none; }
-  .learn.compact .learn-tabs { margin-bottom: var(--s-5); }
+  .learn.compact .learn-head { margin-bottom: var(--s-5); padding-bottom: var(--s-3); border-bottom: 1px solid var(--rule); }
 
   /* overview: four figures, the two activities, recent activity */
   .lv-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-5); margin: 0 0 var(--s-6); }
@@ -673,6 +700,7 @@ main:focus { outline: none; }
     <button data-tab="home" class="active">Home</button>
     <button data-tab="play">Play</button>
     <button data-tab="learn">Learn</button>
+    <button data-tab="puzzles">Puzzles</button>
     <button data-tab="findings">Findings</button>
     <button data-tab="how">How it works</button>
   </nav>
@@ -865,15 +893,23 @@ main:focus { outline: none; }
     <div class="learn">
       <div class="learn-head">
         <h1>Learn Chess</h1>
-        <p class="lead">Improve your chess through interactive lessons, tactical exercises, and practical explanations.</p>
-        <div class="learn-tabs" role="tablist" aria-label="Learn sections">
-          <button type="button" role="tab" data-learn="" aria-selected="true">Overview</button>
-          <button type="button" role="tab" data-learn="lessons" aria-selected="false">Lessons</button>
-          <button type="button" role="tab" data-learn="puzzles" aria-selected="false">Puzzles</button>
-        </div>
+        <p class="lead">Improve your chess through interactive lessons, tactical exercises, and practical explanations. Pick any lesson, in any order.</p>
       </div>
-      <div id="learnView" aria-live="polite"><p class="learn-loading">Loading lessons and puzzles…</p></div>
-      <noscript><p class="learn-loading">Lessons and puzzles need JavaScript.</p></noscript>
+      <div id="learnView"><p class="learn-loading">Loading lessons…</p></div>
+      <noscript><p class="learn-loading">Lessons need JavaScript.</p></noscript>
+    </div>
+  </section>
+
+  <!-- ===================== PUZZLES ===================== -->
+  <!-- Rendered by static/learn.js from static/learn/puzzles.json, on the same board. -->
+  <section id="puzzles" class="view">
+    <div class="learn">
+      <div class="learn-head">
+        <h1>Puzzles</h1>
+        <p class="lead">Find the winning move. Every puzzle has one solution, checked move by move, and your opponent answers each move you make.</p>
+      </div>
+      <div id="puzzlesView"><p class="learn-loading">Loading puzzles…</p></div>
+      <noscript><p class="learn-loading">Puzzles need JavaScript.</p></noscript>
     </div>
   </section>
 
@@ -1333,13 +1369,14 @@ const views = document.querySelectorAll('.view');
 const navBtns = document.querySelectorAll('nav button');
 // Tabs are deep-linkable: rlchess.xyz/#play, #learn, #findings and #how open that
 // tab directly, so the portfolio and the technical report can link straight to it,
-// and the browser's back button moves between tabs. Learn has sub-routes after a
-// slash (#learn/lessons/forks, #learn/puzzles/p07), which static/learn.js renders.
-const TAB_IDS = ['home', 'play', 'learn', 'findings', 'how'];
+// and the browser's back button moves between tabs. Learn and Puzzles have
+// sub-routes after a slash (#learn/lessons/forks, #puzzles/p07), which
+// static/learn.js renders.
+const TAB_IDS = ['home', 'play', 'learn', 'puzzles', 'findings', 'how'];
 function showTab(route, opts = {}) {
   let [tab, ...rest] = String(route || '').split('/');
   if (!TAB_IDS.includes(tab)) { tab = 'home'; rest = []; }
-  const sub = tab === 'learn' ? rest.join('/') : '';
+  const sub = tab === 'learn' || tab === 'puzzles' ? rest.join('/') : '';
   route = sub ? tab + '/' + sub : tab;
   views.forEach(v => v.classList.toggle('active', v.id === tab));
   navBtns.forEach(b => {
@@ -1355,6 +1392,10 @@ function showTab(route, opts = {}) {
   if (!opts.noScroll) window.scrollTo({ top: 0, behavior: 'smooth' });
   if (tab === 'findings') initReplay();
   if (tab === 'learn' && window.Learn) window.Learn.route(sub);
+  if (tab === 'puzzles' && window.Learn) window.Learn.routePuzzles(sub);
+  // On phones the tab row scrolls sideways: keep the current tab in view.
+  const on = document.querySelector('nav button.active');
+  if (on && on.parentElement.scrollWidth > on.parentElement.clientWidth) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 window.addEventListener('popstate', () => showTab(location.hash.slice(1) || 'home', { fromHash: true }));
 window.addEventListener('hashchange', () => showTab(location.hash.slice(1) || 'home', { fromHash: true }));

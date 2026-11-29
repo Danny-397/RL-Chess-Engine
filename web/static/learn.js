@@ -22,8 +22,10 @@
 //   wrong   {uci: text}  feedback for a specific wrong move
 // =============================================================================
 (() => {
-  const view = document.getElementById('learnView');
-  if (!view) return;
+  const learnView = document.getElementById('learnView');
+  const puzzlesView = document.getElementById('puzzlesView');
+  if (!learnView || !puzzlesView) return;
+  let view = learnView;                       // the container the current route renders into
 
   // ---------------------------------------------------------------------------
   // Small helpers
@@ -441,38 +443,135 @@
     current = null;
   }
 
-  const go = (sub) => showTab(sub ? 'learn/' + sub : 'learn');
-  function setTabs(section) {
-    document.querySelectorAll('.learn-tabs [data-learn]').forEach(b =>
-      b.setAttribute('aria-selected', String(b.dataset.learn === section)));
-  }
-  document.querySelectorAll('.learn-tabs [data-learn]').forEach(b =>
-    b.addEventListener('click', () => go(b.dataset.learn)));
-  view.addEventListener('click', e => {
+  // 'puzzles/<id>' belongs to the Puzzles tab; everything else lives under Learn.
+  const go = (sub) => showTab(/^puzzles(\/|$)/.test(sub || '') ? sub : (sub ? 'learn/' + sub : 'learn'));
+  [learnView, puzzlesView].forEach(v => v.addEventListener('click', e => {
     const a = e.target.closest('[data-go]');
     if (a) { e.preventDefault(); go(a.dataset.go); }
-  });
+  }));
 
-  // ---- lessons list ----
-  function lessonsList() {
+  // ---- the lesson catalog: every lesson, open in any order ----
+  // Filter by group and search by name. The search forgives spelling: it
+  // compares letters only, treats k and c alike and ignores doubled letters, so
+  // "karro kan" finds the Caro-Kann and "sicilien" finds the Sicilian.
+  const lessonFilter = { level: 'all', q: '' };
+  try { Object.assign(lessonFilter, JSON.parse(sessionStorage.getItem('rlchess.learn.lessonFilter') || '{}')); } catch (e) { /* default */ }
+  const saveLessonFilter = () => { try { sessionStorage.setItem('rlchess.learn.lessonFilter', JSON.stringify(lessonFilter)); } catch (e) { /* ok */ } };
+  const fold = (s) => String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '')
+    .replace(/k/g, 'c').replace(/ph/g, 'f').replace(/(.)\1+/g, '$1');
+  const foldWord = (w) => { const f = fold(w); return f.length >= 2 ? f : w.toLowerCase().replace(/[^a-z0-9]/g, ''); };
+  function lev(a, b) {                        // edit distance, for one-letter typos
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[a.length][b.length];
+  }
+  function lessonText(l) {
+    const side = l.side === 'w' ? 'white' : l.side === 'b' ? 'black' : '';
+    const raw = [l.title, l.summary, LEVEL_NAMES[l.level], side, l.level === 'openings' ? 'opening' : ''].join(' ');
+    return { hay: fold(raw), tokens: raw.split(/[\s\-\/(),.:]+/).map(fold).filter(Boolean) };
+  }
+  function matches(l, q) {
+    const words = q.split(/\s+/).map(foldWord).filter(Boolean);
+    if (!words.length) return true;
+    const { hay, tokens } = lessonText(l);
+    // A word matches if it appears anywhere, or starts some word of the lesson
+    // with at most one wrong letter (two for long words): "sicilien", "castle".
+    const hit = (w) => hay.includes(w) || (w.length >= 4 &&
+      tokens.some(t => t.length >= w.length - 1 && t.slice(0, 2) === w.slice(0, 2) &&
+      Math.min(lev(w, t.slice(0, w.length)), lev(w, t)) <= (w.length >= 8 ? 2 : 1)));
+    // "caro kann" typed as two words also matches the joined name
+    return words.every(hit) || hay.includes(words.join(''));
+  }
+
+  function progressStrip() {
+    const { L, P } = content;
+    const d = Store.load();
+    const lessonsDone = L.lessons.filter(l => Store.lessonDone(l.id)).length;
+    const solved = P.puzzles.filter(p => (Store.puzzle(p.id) || {}).solved).length;
+    const tries = d.moves.right + d.moves.wrong;
+    const acc = tries ? Math.round(100 * d.moves.right / tries) + '%' : '–';
+    return `<dl class="lv-stats">
+        <div><dt>Lessons completed</dt><dd>${lessonsDone}<span> / ${L.lessons.length}</span></dd></div>
+        <div><dt>Puzzles solved</dt><dd>${solved}<span> / ${P.puzzles.length}</span></dd></div>
+        <div><dt>Current level</dt><dd>${currentLevel()}</dd></div>
+        <div><dt>Accuracy</dt><dd>${acc}${tries ? `<span> of ${tries} moves</span>` : ''}</dd></div>
+      </dl>`;
+  }
+
+  function catalog() {
     const { L } = content;
-    const groups = L.levels.map(lv => {
-      const items = L.lessons.filter(l => l.level === lv.id);
-      const done = items.filter(l => Store.lessonDone(l.id)).length;
-      let rows = '', side = null;
-      items.forEach(l => {
-        if (l.side && l.side !== side) { side = l.side; rows += `<li class="lrow-sub">${side === 'w' ? 'As White' : 'As Black'}</li>`; }
-        const n = L.lessons.indexOf(l) + 1, ok = Store.lessonDone(l.id);
-        rows += `<li><a class="lrow${ok ? ' done' : ''}" href="#learn/lessons/${l.id}" data-go="lessons/${l.id}">
-          <span class="lrow-n">${String(n).padStart(2, '0')}</span>
-          <span class="lrow-main"><span class="lrow-title">${esc(l.title)}</span><span class="lrow-sum">${esc(l.summary)}</span></span>
-          <span class="lrow-state">${ok ? 'Completed' : 'Start'}</span></a></li>`;
-      });
-      return `<section class="lgroup">
-        <div class="lgroup-head"><h2>${esc(lv.title)}</h2><p>${esc(lv.blurb)}</p><p class="lgroup-count">${done} of ${items.length} completed</p></div>
-        <ol class="lrows">${rows}</ol></section>`;
-    }).join('');
-    view.innerHTML = `<div class="lessons-list">${groups}</div>`;
+    const d = Store.load();
+    const groups = [['all', 'All lessons']].concat(L.levels.map(lv => [lv.id, lv.title]));
+    const recent = d.recent.slice(0, 5).map(r => `
+      <li><a class="lrow" href="#${r.kind === 'lesson' ? 'learn/lessons' : 'puzzles'}/${esc(r.id)}" data-go="${r.kind === 'lesson' ? 'lessons' : 'puzzles'}/${esc(r.id)}">
+        <span class="lrow-n">${r.kind === 'lesson' ? 'Lesson' : 'Puzzle'}</span>
+        <span class="lrow-main"><span class="lrow-title">${esc(r.title)}</span><span class="lrow-sum">${esc(r.result)}</span></span>
+        <span class="lrow-state">${ago(r.at)}</span></a></li>`).join('');
+    const tries = d.moves.right + d.moves.wrong;
+    view.innerHTML = `
+      <div class="catalog">
+        ${progressStrip()}
+        <div class="lc-tools">
+          <div class="lc-groups" role="radiogroup" aria-label="Lesson group">
+            ${groups.map(([id, t]) => `<button type="button" role="radio" data-level="${id}" aria-checked="${lessonFilter.level === id}">${esc(t)}</button>`).join('')}
+          </div>
+          <label class="lc-search"><span class="sr-only">Search lessons</span>
+            <input type="search" placeholder="Search lessons, e.g. Caro-Kann or forks" value="${esc(lessonFilter.q)}" autocomplete="off" spellcheck="false">
+          </label>
+        </div>
+        <div class="lc-results" aria-live="polite"></div>
+        <section class="lv-recent">
+          <h2 class="label">Recent activity</h2>
+          ${recent ? `<ol class="lrows">${recent}</ol>` : '<p class="lv-empty">Nothing yet. Pick any lesson above, in any order, or try the puzzles.</p>'}
+        </section>
+        <p class="lv-note">Progress is saved in this browser only. There is no account and nothing is sent anywhere.${tries ? ' <button type="button" class="text-link lv-reset">Reset progress</button>' : ''}</p>
+      </div>`;
+    const results = view.querySelector('.lc-results');
+    const draw = () => {
+      const q = lessonFilter.q.trim();
+      const shown = L.lessons.filter(l => (lessonFilter.level === 'all' || l.level === lessonFilter.level) && matches(l, q));
+      if (!shown.length) {
+        results.innerHTML = `<p class="lv-empty lc-none">No lesson matches “${esc(q)}”. Try a shorter word, or <button type="button" class="text-link lc-clear">show all lessons</button>.</p>`;
+        return;
+      }
+      results.innerHTML = L.levels.map(lv => {
+        const items = shown.filter(l => l.level === lv.id);
+        if (!items.length) return '';
+        const all = L.lessons.filter(l => l.level === lv.id);
+        const done = all.filter(l => Store.lessonDone(l.id)).length;
+        let rows = '', side = null;
+        items.forEach(l => {
+          if (l.side && l.side !== side) { side = l.side; rows += `<li class="lrow-sub">${side === 'w' ? 'As White' : 'As Black'}</li>`; }
+          const ok = Store.lessonDone(l.id);
+          rows += `<li><a class="lrow${ok ? ' done' : ''}" href="#learn/lessons/${l.id}" data-go="lessons/${l.id}">
+            <span class="lrow-n">${String(L.lessons.indexOf(l) + 1).padStart(2, '0')}</span>
+            <span class="lrow-main"><span class="lrow-title">${esc(l.title)}</span><span class="lrow-sum">${esc(l.summary)}</span></span>
+            <span class="lrow-state">${ok ? 'Completed' : 'Open'}</span></a></li>`;
+        });
+        return `<section class="lgroup">
+          <div class="lgroup-head"><h2>${esc(lv.title)}</h2><p>${esc(lv.blurb)}</p><p class="lgroup-count">${done} of ${all.length} completed</p></div>
+          <ol class="lrows">${rows}</ol></section>`;
+      }).join('');
+    };
+    draw();
+    view.querySelectorAll('.lc-groups [data-level]').forEach(b => b.addEventListener('click', () => {
+      lessonFilter.level = b.dataset.level; saveLessonFilter();
+      view.querySelectorAll('.lc-groups [data-level]').forEach(x => x.setAttribute('aria-checked', String(x === b)));
+      draw();
+    }));
+    const input = view.querySelector('.lc-search input');
+    input.addEventListener('input', () => { lessonFilter.q = input.value; saveLessonFilter(); draw(); });
+    results.addEventListener('click', e => {
+      if (!e.target.closest('.lc-clear')) return;
+      lessonFilter.q = ''; lessonFilter.level = 'all'; saveLessonFilter(); catalog();
+    });
+    const reset = view.querySelector('.lv-reset');
+    if (reset) reset.addEventListener('click', () => {
+      if (!confirm('Reset all lesson and puzzle progress in this browser?')) return;
+      Store.reset(); catalog();
+    });
   }
 
   // ---- one lesson ----
@@ -487,7 +586,7 @@
       <div class="lesson">
         <div class="lesson-board"><div class="lb-host"></div></div>
         <div class="lesson-intro">
-          <p class="crumbs"><a href="#learn/lessons" data-go="lessons">Lessons</a> <span aria-hidden="true">/</span> ${esc(LEVEL_NAMES[lesson.level])}${lesson.side ? (lesson.side === 'w' ? ', as White' : ', as Black') : ''} <span class="crumb-n">${i + 1} of ${L.lessons.length}</span></p>
+          <p class="crumbs"><a href="#learn" data-go="">Lessons</a> <span aria-hidden="true">/</span> ${esc(LEVEL_NAMES[lesson.level])}${lesson.side ? (lesson.side === 'w' ? ', as White' : ', as Black') : ''} <span class="crumb-n">${i + 1} of ${L.lessons.length}</span></p>
           <h2 class="lesson-title">${esc(lesson.title)}</h2>
           <div class="lesson-body">${lesson.body.map(p => `<p>${esc(p)}</p>`).join('')}</div>
         </div>
@@ -508,7 +607,7 @@
           <div class="explain" hidden><p class="label">Why it works</p><p class="explain-text"></p></div>
           <div class="ex-next">
             <button class="btn primary" data-act="nextex" hidden>Next exercise</button>
-            ${next ? `<button class="btn" data-act="nextlesson">Next lesson: ${esc(next.title)}</button>` : `<a class="btn" href="#learn/lessons" data-go="lessons">All lessons</a>`}
+            ${next ? `<button class="btn" data-act="nextlesson">Next lesson: ${esc(next.title)}</button>` : `<a class="btn" href="#learn" data-go="">All lessons</a>`}
           </div>
         </div>
       </div>`;
@@ -601,7 +700,7 @@
     const rows = list.map(p => {
       const st = Store.puzzle(p.id) || {};
       const state = st.solved ? (st.firstTry ? 'Solved first try' : 'Solved') : (st.attempts ? 'Tried' : 'Unsolved');
-      return `<li><a class="lrow prow${st.solved ? ' done' : ''}" href="#learn/puzzles/${p.id}" data-go="puzzles/${p.id}">
+      return `<li><a class="lrow prow${st.solved ? ' done' : ''}" href="#puzzles/${p.id}" data-go="puzzles/${p.id}">
         <span class="lrow-n">${String(P.puzzles.indexOf(p) + 1).padStart(2, '0')}</span>
         <span class="lrow-main"><span class="lrow-title">${esc(p.themes.join(', '))}</span><span class="lrow-sum">${esc(LEVEL_NAMES[p.level])} · ${esc(sideName(p.fen))} to move</span></span>
         <span class="lrow-state">${state}</span></a></li>`;
@@ -625,7 +724,7 @@
         </div>
         <div class="pz-start">
           <p class="pz-count">${solvedN} of ${list.length} solved${narrowed ? ' in this selection' : ''}</p>
-          ${nxt ? `<a class="btn primary" href="#learn/puzzles/${nxt.id}" data-go="puzzles/${nxt.id}">${solvedN ? 'Next unsolved puzzle' : 'Start solving'}</a>` : ''}
+          ${nxt ? `<a class="btn primary" href="#puzzles/${nxt.id}" data-go="puzzles/${nxt.id}">${solvedN ? 'Next unsolved puzzle' : 'Start solving'}</a>` : ''}
         </div>
         ${list.length ? `<ol class="lrows">${rows}</ol>` : '<p class="learn-loading">No puzzles match this selection.</p>'}
       </div>`;
@@ -644,7 +743,7 @@
       <div class="puzzle">
         <div class="puzzle-board"><div class="lb-host"></div></div>
         <div class="puzzle-intro">
-          <p class="crumbs"><a href="#learn/puzzles" data-go="puzzles">Puzzles</a> <span aria-hidden="true">/</span> Puzzle ${n} <span class="crumb-n">of ${P.puzzles.length}</span></p>
+          <p class="crumbs"><a href="#puzzles" data-go="puzzles">Puzzles</a> <span aria-hidden="true">/</span> Puzzle ${n} <span class="crumb-n">of ${P.puzzles.length}</span></p>
           <h2 class="lesson-title pz-prompt">${esc(promptFor(pz))}</h2>
           <dl class="pz-meta">
             <div><dt>Difficulty</dt><dd>${esc(LEVEL_NAMES[pz.level])}</dd></div>
@@ -664,7 +763,7 @@
           <div class="explain" hidden><p class="label">Solution</p><p class="explain-text"></p></div>
           <div class="ex-next">
             <button class="btn" data-act="nextpz">Next puzzle</button>
-            <a class="text-link" href="#learn/puzzles" data-go="puzzles">All puzzles</a>
+            <a class="text-link" href="#puzzles" data-go="puzzles">All puzzles</a>
           </div>
         </div>
       </div>`;
@@ -719,7 +818,7 @@
     });
   }
 
-  // ---- overview: progress, the two activities, recent activity ----
+  // ---- progress helpers (the strip above the catalog) ----
   // The level is read from what you've finished, not chosen: mostly lessons,
   // with puzzles at a level counting toward it too.
   function currentLevel() {
@@ -738,89 +837,42 @@
     const h = Math.round(m / 60); if (h < 24) return `${h} h ago`;
     const d = Math.round(h / 24); return d === 1 ? 'yesterday' : `${d} days ago`;
   }
-  function overview() {
-    const { L, P } = content;
-    const d = Store.load();
-    const lessonsDone = L.lessons.filter(l => Store.lessonDone(l.id)).length;
-    const solved = P.puzzles.filter(p => (Store.puzzle(p.id) || {}).solved).length;
-    const tries = d.moves.right + d.moves.wrong;
-    const acc = tries ? Math.round(100 * d.moves.right / tries) + '%' : '–';
-    const nextLesson = L.lessons.find(l => !Store.lessonDone(l.id));
-    const nextPz = nextPuzzle(null);
-    const fresh = !lessonsDone && !solved && !tries;
-    const recent = d.recent.slice(0, 6).map(r => `
-      <li><a class="lrow" href="#learn/${r.kind === 'lesson' ? 'lessons' : 'puzzles'}/${esc(r.id)}" data-go="${r.kind === 'lesson' ? 'lessons' : 'puzzles'}/${esc(r.id)}">
-        <span class="lrow-n">${r.kind === 'lesson' ? 'Lesson' : 'Puzzle'}</span>
-        <span class="lrow-main"><span class="lrow-title">${esc(r.title)}</span><span class="lrow-sum">${esc(r.result)}</span></span>
-        <span class="lrow-state">${ago(r.at)}</span></a></li>`).join('');
-    view.innerHTML = `
-      <div class="overview">
-        <dl class="lv-stats">
-          <div><dt>Lessons completed</dt><dd>${lessonsDone}<span> / ${L.lessons.length}</span></dd></div>
-          <div><dt>Puzzles solved</dt><dd>${solved}<span> / ${P.puzzles.length}</span></dd></div>
-          <div><dt>Current level</dt><dd>${currentLevel()}</dd></div>
-          <div><dt>Accuracy</dt><dd>${acc}${tries ? `<span> of ${tries} moves</span>` : ''}</dd></div>
-        </dl>
-        ${fresh ? '<p class="lv-fresh">New here? Start with <a href="#learn/lessons/board-and-pieces" data-go="lessons/board-and-pieces">the first lesson</a> if you are learning the rules, or jump to <a href="#learn/lessons/forks" data-go="lessons/forks">Forks</a> or the <a href="#learn/puzzles" data-go="puzzles">puzzles</a> if you already play.</p>' : ''}
-        <div class="lv-acts">
-          <section class="lv-act">
-            <h2>Lessons</h2>
-            <p>${L.lessons.length} lessons from how the pieces move to pawn breakthroughs, including six openings to play move by move as White and as Black. Each teaches one idea and then asks you to find it on the board.</p>
-            <p class="lv-act-meta">${lessonsDone} of ${L.lessons.length} completed</p>
-            <div class="btn-row">
-              ${nextLesson ? `<a class="btn primary" href="#learn/lessons/${nextLesson.id}" data-go="lessons/${nextLesson.id}">${lessonsDone ? 'Continue: ' + esc(nextLesson.title) : 'Start the first lesson'}</a>` : ''}
-              <a class="text-link" href="#learn/lessons" data-go="lessons">All lessons</a>
-            </div>
-          </section>
-          <section class="lv-act">
-            <h2>Puzzles</h2>
-            <p>${P.puzzles.length} original positions built on classic patterns: mates in one to three, forks, pins, skewers, discovered attacks, defence and combinations. Find the move; the opponent answers, and longer solutions are checked move by move.</p>
-            <p class="lv-act-meta">${solved} of ${P.puzzles.length} solved</p>
-            <div class="btn-row">
-              ${nextPz ? `<a class="btn${nextLesson ? '' : ' primary'}" href="#learn/puzzles/${nextPz.id}" data-go="puzzles/${nextPz.id}">${solved ? 'Next puzzle' : 'Solve a puzzle'}</a>` : ''}
-              <a class="text-link" href="#learn/puzzles" data-go="puzzles">All puzzles</a>
-            </div>
-          </section>
-        </div>
-        <section class="lv-recent">
-          <h2 class="label">Recent activity</h2>
-          ${recent ? `<ol class="lrows">${recent}</ol>` : '<p class="lv-empty">Nothing yet. Completed lessons and solved puzzles will show up here.</p>'}
-        </section>
-        <p class="lv-note">Progress is saved in this browser only. There is no account and nothing is sent anywhere.${tries ? ' <button type="button" class="text-link lv-reset">Reset progress</button>' : ''}</p>
-      </div>`;
-    const reset = view.querySelector('.lv-reset');
-    if (reset) reset.addEventListener('click', () => {
-      if (!confirm('Reset all lesson and puzzle progress in this browser?')) return;
-      Store.reset(); overview();
-    });
-  }
-
   // ---------------------------------------------------------------------------
-  // Routing: '' overview | 'lessons' | 'lessons/<id>' | 'puzzles'
+  // Routing: #learn[/lessons[/<id>]] and #puzzles[/<id>]
   // ---------------------------------------------------------------------------
-  function route(sub) {
-    const [section, id] = (sub || '').split('/');
-    const known = section === 'lessons' || section === 'puzzles' ? section : '';
-    setTabs(known);
+  function prepare(target, sub, then) {
+    view = target;
     teardown();
-    document.querySelector('#learn .learn').classList.toggle('compact', !!id);
     if (!content) {
-      view.innerHTML = '<p class="learn-loading">Loading lessons and puzzles…</p>';
-      loadContent().then(() => route(sub), () => {
-        view.innerHTML = '<p class="learn-loading">The lessons could not be loaded. Check your connection and reload the page.</p>';
+      view.innerHTML = '<p class="learn-loading">Loading\u2026</p>';
+      loadContent().then(then, () => {
+        view.innerHTML = '<p class="learn-loading">The lessons and puzzles could not be loaded. Check your connection and reload the page.</p>';
       });
-      return;
+      return false;
     }
-    if (known === 'lessons' && id) lessonView(id);
-    else if (known === 'lessons') lessonsList();
-    else if (known === 'puzzles' && id) puzzleView(id);
-    else if (known === 'puzzles') puzzlesList();
-    else overview();
+    return true;
+  }
+  // #learn, #learn/lessons -> catalog; #learn/lessons/<id> -> a lesson;
+  // old #learn/puzzles[/<id>] links -> the Puzzles tab.
+  function route(sub) {
+    const parts = (sub || '').split('/');
+    if (parts[0] === 'puzzles') { showTab(parts.join('/'), { replace: true, noScroll: true }); return; }
+    const id = parts[0] === 'lessons' ? parts[1] : '';
+    document.querySelector('#learn .learn').classList.toggle('compact', !!id);
+    if (!prepare(learnView, sub, () => route(sub))) return;
+    if (id) lessonView(id); else catalog();
+  }
+  // #puzzles -> list; #puzzles/<id> -> a puzzle
+  function routePuzzles(sub) {
+    const id = (sub || '').split('/')[0];
+    document.querySelector('#puzzles .learn').classList.toggle('compact', !!id);
+    if (!prepare(puzzlesView, sub, () => routePuzzles(sub))) return;
+    if (id) puzzleView(id); else puzzlesList();
   }
 
-  window.Learn = { route };
+  window.Learn = { route, routePuzzles };
   // index.html ran its first showTab before this file loaded: catch up.
-  if (document.getElementById('learn').classList.contains('active')) {
-    route(location.hash.slice(1).split('/').slice(1).join('/'));
-  }
+  const sub = location.hash.slice(1).split('/').slice(1).join('/');
+  if (document.getElementById('learn').classList.contains('active')) route(sub);
+  if (document.getElementById('puzzles').classList.contains('active')) routePuzzles(sub);
 })();
