@@ -125,6 +125,8 @@ main:focus { outline: none; }
     nav button { font-size: 13.5px; }
   }
   @media (max-width: 400px) { .brand .long { display: none; } nav { gap: 14px; } }
+  /* Five tabs don't fit beside the brand on small phones; the brand already goes home. */
+  @media (max-width: 440px) { .brand { white-space: nowrap; } nav button[data-tab="home"] { display: none; } }
 
   main { max-width: 1320px; margin: 0 auto; padding: 0 var(--s-6); }
   main:focus { outline: none; }
@@ -469,6 +471,86 @@ main:focus { outline: none; }
   .learn-tabs button[aria-selected="true"] { color: var(--ink); }
   .learn-tabs button[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--brass); }
   .learn-loading { color: var(--ink-3); font-size: 14px; }
+  .learn [hidden] { display: none !important; }
+  /* Inside a lesson or puzzle the page header steps back so the board fits the screen. */
+  .learn.compact { padding-top: var(--s-5); }
+  .learn.compact .learn-head h1 { font-size: 26px; margin-bottom: var(--s-3); }
+  .learn.compact .learn-head .lead { display: none; }
+  .learn.compact .learn-tabs { margin-bottom: var(--s-5); }
+
+  /* lessons list: level on the left, hairline rows on the right (like .section-head) */
+  .lgroup { display: grid; grid-template-columns: 260px 1fr; gap: var(--s-6); padding: var(--s-5) 0 var(--s-7); border-top: 1px solid var(--rule); }
+  .lgroup:first-child { border-top: 0; padding-top: 0; }
+  .lgroup-head h2 { font-family: var(--serif); font-weight: 600; font-size: 28px; line-height: 1.15; margin: 0 0 var(--s-2); }
+  .lgroup-head p { margin: 0; font-size: 14px; color: var(--ink-2); }
+  .lgroup-head .lgroup-count { margin-top: var(--s-3); font-size: 12.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .lrows { list-style: none; margin: 0; padding: 0; }
+  .lrow { display: grid; grid-template-columns: 34px 1fr auto; gap: var(--s-4); align-items: baseline;
+    padding: 13px 0; border-bottom: 1px solid var(--rule); color: var(--ink); }
+  .lrows li:first-child .lrow { padding-top: 0; }
+  .lrow:hover { text-decoration: none; }
+  .lrow:hover .lrow-title { color: var(--brass); }
+  .lrow-n { font-size: 12.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .lrow-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .lrow-title { font-weight: 600; transition: color var(--fast) var(--ease); }
+  .lrow-sum { font-size: 13.5px; color: var(--ink-3); }
+  .lrow-state { font-size: 12.5px; color: var(--ink-3); white-space: nowrap; }
+  .lrow.done .lrow-state { color: var(--good); }
+  .lrow-sub { padding: var(--s-4) 0 var(--s-2); font: 600 11px/1.4 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); border-bottom: 1px solid var(--rule); }
+  .lrows .lrow-sub:first-child { padding-top: 0; }
+  @media (max-width: 860px) { .lgroup { grid-template-columns: 1fr; gap: var(--s-4); } }
+
+  /* lesson and puzzle player: board left (sticky while the text scrolls), panel right */
+  .lesson, .puzzle { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr;
+    column-gap: var(--s-7); align-items: start; }
+  .lesson-board, .puzzle-board { grid-row: 1 / span 2; position: sticky; top: 84px; }
+  .lesson-intro, .lesson-work, .puzzle-intro, .puzzle-work { grid-column: 2; max-width: 560px; }
+  .lesson-work, .puzzle-work { padding-top: var(--s-4); }
+  .lesson-body p:last-child { margin-bottom: 0; }
+  .board-frame.learn-frame { --pad: 26px;
+    --size: min(600px, calc(100vh - 214px - 2 * var(--pad)),   /* fits under the compact Learn header */
+                       calc(min(100vw, 1320px) - 2 * var(--s-6) - 420px - var(--s-7) - 2 * var(--pad))); }
+  .crumbs { margin: 0 0 var(--s-2); font-size: 13px; color: var(--ink-3); }
+  .crumbs a { color: var(--ink-2); }
+  .crumb-n { margin-left: var(--s-2); font-variant-numeric: tabular-nums; }
+  .lesson-title { font-family: var(--serif); font-weight: 600; font-size: clamp(28px, 2.6vw, 34px); line-height: 1.12; margin: 0 0 var(--s-4); }
+  .lesson-body p { color: var(--ink-2); font-size: 15.5px; margin: 0 0 var(--s-3); }
+  .objective { margin: 0 0 var(--s-4); padding: var(--s-4) var(--s-5); border: 1px solid var(--rule-strong); border-left: 3px solid var(--brass); }
+  .objective .label { margin: 0 0 var(--s-2); color: var(--brass); }
+  .objective-text { margin: 0; color: var(--ink); font-weight: 500; }
+  .objective .turn { margin: var(--s-2) 0 0; font-size: 13px; color: var(--ink-3); }
+  .objective .turn:empty { display: none; }
+  .feedback { min-height: 46px; margin: 0 0 var(--s-2); }
+  .feedback p { margin: 0; }
+  .fb-main { font-weight: 600; color: var(--ink); }
+  .feedback.good .fb-main { color: var(--good); }
+  .feedback.bad .fb-main { color: var(--bad); }
+  .fb-sub { font-size: 14px; color: var(--ink-2); }
+  .hint-text { min-height: 0; margin: 0 0 var(--s-4); font-size: 14px; color: var(--ink-2); }
+  .hint-text:empty { display: none; }
+  .ex-controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s-2); }
+  .ex-controls .btn { padding: 0 8px; }
+  .explain { margin: var(--s-5) 0 0; padding: var(--s-4) var(--s-5); border: 1px solid var(--rule-strong); border-left: 3px solid var(--good); }
+  .explain .label { display: block; margin: 0 0 var(--s-2); color: var(--good); }
+  .explain p { margin: 0; color: var(--ink-2); }
+  .ex-next { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-5); }
+  .ex-next .btn { max-width: 100%; }
+  .ex-next .btn:not([hidden]) { display: inline-flex; }
+  .sq.good::after { content: ""; position: absolute; inset: 0; background: rgba(143,176,122,.45); z-index: 1; }
+  .sq.bad::after { content: ""; position: absolute; inset: 0; background: rgba(208,122,104,.5); z-index: 1; }
+  @media (max-width: 1100px) {
+    .lesson, .puzzle { grid-template-columns: 1fr; grid-template-rows: none; row-gap: var(--s-5); }
+    .lesson-board, .puzzle-board { grid-row: auto; position: static; display: flex; justify-content: center; }
+    .lesson-intro, .lesson-work, .puzzle-intro, .puzzle-work { grid-column: auto; max-width: 680px; margin: 0 auto; width: 100%; }
+    .lesson-intro { order: -1; }
+    .lesson-work, .puzzle-work { padding-top: 0; }
+    .board-frame.learn-frame { --size: min(600px, calc(100vw - 2 * var(--s-6) - 2 * var(--pad))); }
+  }
+  @media (max-width: 640px) {
+    .board-frame.learn-frame { --pad: 15px; --size: calc(100vw - 32px - 2 * var(--pad)); }
+    .ex-controls { grid-template-columns: repeat(2, 1fr); }
+    .objective, .explain { padding: var(--s-3) var(--s-4); }
+  }
   @media (max-width: 640px) { .learn { padding-top: var(--s-7); } .learn-head .lead { font-size: 16px; margin-bottom: var(--s-5); } }
 
   /* ---- long-form pages (findings, how it works) ---- */

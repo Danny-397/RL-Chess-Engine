@@ -460,10 +460,12 @@
     view.innerHTML = `
       <div class="lesson">
         <div class="lesson-board"><div class="lb-host"></div></div>
-        <div class="lesson-panel">
+        <div class="lesson-intro">
           <p class="crumbs"><a href="#learn/lessons" data-go="lessons">Lessons</a> <span aria-hidden="true">/</span> ${esc(LEVEL_NAMES[lesson.level])}${lesson.side ? (lesson.side === 'w' ? ', as White' : ', as Black') : ''} <span class="crumb-n">${i + 1} of ${L.lessons.length}</span></p>
           <h2 class="lesson-title">${esc(lesson.title)}</h2>
           <div class="lesson-body">${lesson.body.map(p => `<p>${esc(p)}</p>`).join('')}</div>
+        </div>
+        <div class="lesson-work">
           <div class="objective">
             <p class="label ex-count"></p>
             <p class="objective-text"></p>
@@ -531,7 +533,7 @@
     });
     view.querySelector('.ex-next').addEventListener('click', e => {
       const act = e.target.closest('[data-act]'); if (!act) return;
-      if (act.dataset.act === 'nextex') { k += 1; start(); $('.lesson-panel').scrollIntoView({ block: 'nearest' }); }
+      if (act.dataset.act === 'nextex') { k += 1; start(); $('.objective').scrollIntoView({ block: 'nearest' }); }
       if (act.dataset.act === 'nextlesson') go('lessons/' + next.id);
     });
   }
@@ -544,6 +546,7 @@
     const known = section === 'lessons' || section === 'puzzles' ? section : '';
     setTabs(known);
     teardown();
+    document.querySelector('#learn .learn').classList.toggle('compact', !!id);
     if (!content) {
       view.innerHTML = '<p class="learn-loading">Loading lessons and puzzles…</p>';
       loadContent().then(() => route(sub), () => {
