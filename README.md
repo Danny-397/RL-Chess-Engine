@@ -72,8 +72,9 @@ knowledge is on by default at play time: the network's search blends in a materi
 
 The site also teaches the game. The **[Learn tab](https://rlchess.xyz/#learn)** has 28
 interactive lessons (beginner, intermediate and advanced ideas, plus six openings played
-move by move as White and as Black) and 23 original puzzles, all on the same board as
-Play. Every move you make is checked, with hints, feedback on wrong moves, and opponent
+move by move as White and as Black), open in any order and searchable, and the
+**[Puzzles tab](https://rlchess.xyz/#puzzles)** has 68 original puzzles, all on the same
+board as Play. Every move you make is checked, with hints, feedback on wrong moves, and opponent
 replies in multi-move solutions. Progress stays in your browser. The content lives in
 [`web/static/learn/`](web/static/learn/) as plain JSON, so adding a lesson or puzzle
 means adding an entry, not code.
