@@ -327,6 +327,7 @@
     accepts(mv) {
       const uci = uciOf(mv);
       if (uci === this.expected()) return true;
+      if (this.board.game.in_checkmate()) return true;  // a mate is never a wrong answer
       if (!this.isLastMine()) return false;
       const alt = (this.ex.accept || {})[this.myIndex];
       if (alt && alt.includes(uci)) return true;
