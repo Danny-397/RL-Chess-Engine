@@ -1,3 +1,248 @@
 {
-  "puzzles": []
+  "puzzles": [
+    {
+      "id": "p01", "level": "beginner", "themes": ["Mate in 1"], "mate": true,
+      "fen": "3r2k1/pp3ppp/8/8/8/1P6/PB3PPP/6K1 b - - 0 1",
+      "line": ["d8d1"],
+      "hints": [["White's king is boxed in by its own pawns.", "Your rook can reach the first rank."]],
+      "explain": "...Rd1# is a back-rank mate. The pawns on f2, g2 and h2 take away the king's flight squares, and the bishop on b2 can't reach e1 or f1 to block."
+    },
+    {
+      "id": "p02", "level": "beginner", "themes": ["Mate in 1"], "mate": true,
+      "fen": "6k1/1P3ppp/8/8/8/8/5PPP/6K1 w - - 0 1",
+      "line": ["b7b8q"],
+      "hints": [["Your b-pawn is one step from the end of the board.", "Promote it. The new piece gives check along the back rank."]],
+      "explain": "b8=Q# (b8=R# works too). The new queen checks along the eighth rank, and Black's own pawns keep the king in. A pawn that reaches the last rank can become any piece."
+    },
+    {
+      "id": "p03", "level": "intermediate", "themes": ["Mate in 1"], "mate": true,
+      "fen": "5rk1/pp3ppp/8/8/6n1/1P6/P5PP/2R3RK b - - 0 1",
+      "line": ["g4f2"],
+      "hints": [["White's king is surrounded by its own rook and pawns.", "A knight check can't be blocked."]],
+      "wrong": { "g4h2": "...Nxh2 takes a pawn, but it isn't check. Find the knight move that checks the king on h1." },
+      "explain": "...Nf2# is a smothered mate. The king's neighbours, g1, g2 and h2, are all occupied by White's own pieces, nothing can capture on f2, and a knight check can't be blocked."
+    },
+    {
+      "id": "p04", "level": "advanced", "themes": ["Mate in 1", "Discovered attack"], "mate": true,
+      "fen": "7k/6Rp/8/8/8/8/1B3PPP/6K1 w - - 0 1",
+      "line": ["g7g3"],
+      "hints": [["Your rook on g7 blocks your own bishop's long diagonal.", "Move the rook along the g-file: the bishop gives check and the rook still guards g8."]],
+      "wrong": {
+        "g7h7": "Rxh7+ is a double check, but the king steps out to g8. Keep the rook on the g-file so it covers g8.",
+        "g7g8": "Rg8+ is a double check, but the king simply takes the rook.",
+        "g7a7": "Moving along the seventh rank uncovers the bishop's check, but the king escapes to g8. Keep the rook on the g-file."
+      },
+      "explain": "Any rook move down the g-file, such as Rg3#, is mate. The rook steps out of the bishop's way, so the bishop on b2 gives check along the long diagonal, and the rook still covers g8 and g7. This is a discovered mate."
+    },
+    {
+      "id": "p05", "level": "beginner", "themes": ["Mate in 2"], "mate": true,
+      "fen": "6kr/pp4pp/5p2/1r6/8/4R2Q/PP3PPP/6K1 w - - 0 1",
+      "line": ["h3e6", "g8f8", "e6e8"],
+      "hints": [
+        ["Your queen and rook work together on the e-file.", "Qe6+ forces the king into the corner of the back rank."],
+        ["The king is on f8. Your rook on e3 supports a queen check on e8."]
+      ],
+      "explain": "Qe6+ leaves the king one square, f8, and then Qe8# is mate: the rook on e3 protects the queen, and the black rook on h8 blocks the king's other side."
+    },
+    {
+      "id": "p06", "level": "intermediate", "themes": ["Mate in 2"], "mate": true,
+      "fen": "6k1/pp3ppq/7p/4r1n1/7Q/2RB4/PP3PPP/6K1 w - - 0 1",
+      "line": ["c3c8", "e5e8", "c8e8"],
+      "hints": [
+        ["Black's king has no escape squares on the back rank.", "Check on c8. Black can only block."],
+        ["Take the piece that blocked. It's still mate."]
+      ],
+      "explain": "Rc8+ forces ...Re8, the only way to block, and Rxe8# follows. Black's queen on h7 and pawns on f7 and g7 take the king's own flight squares."
+    },
+    {
+      "id": "p07", "level": "intermediate", "themes": ["Mate in 2", "Discovered attack"], "mate": true,
+      "fen": "4k3/ppp2ppp/8/7q/4N3/8/PPP2PPP/4R1K1 w - - 0 1",
+      "line": ["e4f6", "e8f8", "e1e8"],
+      "hints": [
+        ["Your knight on e4 blocks your rook's line to the king.", "Move the knight with check of its own: a double check."],
+        ["The king had to move. Your knight on f6 guards e8."]
+      ],
+      "notes": { "0": "Double check: the knight and the rook both attack the king, so it has to move." },
+      "explain": "Nf6+ is a double check from the knight and the uncovered rook. A double check can only be met by a king move, and after ...Kf8 (or ...Kd8), Re8# is mate, with e8 guarded by the knight."
+    },
+    {
+      "id": "p08", "level": "advanced", "themes": ["Mate in 2", "Combination"], "mate": true,
+      "fen": "6k1/5ppp/8/8/3q4/7n/6PP/5R1K b - - 0 1",
+      "line": ["d4g1", "f1g1", "h3f2"],
+      "hints": [
+        ["Sacrifice your queen on g1. The king can't take her: your knight guards g1.", "...Qg1+ forces ...Rxg1."],
+        ["White's king is now surrounded by its own pieces. A knight check is mate."]
+      ],
+      "notes": { "0": "The rook must take, and it blocks the king's last free square." },
+      "wrong": { "h3f2": "...Nf2+ is check, but the rook takes it. Sacrifice the queen first to drag the rook onto g1." },
+      "explain": "...Qg1+! The king can't take because the knight on h3 guards g1, so Rxg1 is forced, and ...Nf2# is a smothered mate. This is Philidor's legacy, seen from Black's side."
+    },
+    {
+      "id": "p09", "level": "intermediate", "themes": ["Mate in 3", "Combination"], "mate": true,
+      "fen": "6k1/pp1R1ppp/1B2n3/q3B3/3Qr3/8/PP3PPP/6K1 w - - 0 1",
+      "line": ["d7d8", "e6f8", "d8f8", "g8f8", "d4d8"],
+      "hints": [
+        ["Check on the back rank with your rook.", "Rd8+ forces the knight to block on f8."],
+        ["Take the blocker with check.", "Rxf8+ drags the king onto f8."],
+        ["Your queen can follow on the d-file."]
+      ],
+      "explain": "Rd8+ Nf8 Rxf8+ Kxf8 Qd8#. The rook clears the way for the queen, and on d8 she is protected by the bishop on b6 while the bishop on e5 covers g7."
+    },
+    {
+      "id": "p10", "level": "advanced", "themes": ["Mate in 3"], "mate": true,
+      "fen": "6k1/pp3p1p/1q3rp1/8/1BQn4/8/PP3PPP/6K1 w - - 0 1",
+      "line": ["c4c8", "b6d8", "c8d8", "g8g7", "d8f8"],
+      "hints": [
+        ["Black's back rank is weak. Check on c8.", "Qc8+: Black's best is to block with the queen."],
+        ["Take the queen with check."],
+        ["Your bishop on b4 controls f8."]
+      ],
+      "explain": "Qc8+ Qd8 Qxd8+ Kg7 Qf8#. The bishop on b4 guards f8 from across the board, so the queen can mate there, with h7 and f7 taken by Black's own pawns."
+    },
+    {
+      "id": "p11", "level": "advanced", "themes": ["Mate in 3", "Combination"], "mate": true,
+      "fen": "6k1/pp1R2pp/3r1p2/qQ6/2bN4/8/PP3PPP/6K1 w - - 0 1",
+      "line": ["b5c4", "d6d5", "c4c8", "a5d8", "c8d8"],
+      "hints": [
+        ["Capture the bishop with check.", "Qxc4+ hits the king along the diagonal."],
+        ["Black blocked. Now the back rank: check on c8."],
+        ["Take the queen. It's mate."]
+      ],
+      "explain": "Qxc4+ Rd5 (other blocks lose the same way) Qc8+ Qd8 Qxd8#. The capture comes with check, so Black has no time to fix the back rank, and the rook on d7 supports the final queen move."
+    },
+    {
+      "id": "p12", "level": "beginner", "themes": ["Fork"],
+      "fen": "6k1/5ppp/2q5/3N4/8/8/5PPP/6K1 w - - 0 1",
+      "line": ["d5e7", "g8f8", "e7c6"],
+      "hints": [
+        ["Find a square a knight's jump from both the king and the queen.", "From e7 the knight attacks g8 and c6."],
+        ["Collect the queen."]
+      ],
+      "notes": { "0": "Check, and the queen is attacked too." },
+      "wrong": { "d5f6": "Nf6+ is check, but from f6 the knight doesn't reach the queen, and ...gxf6 takes it." },
+      "explain": "Ne7+ forks the king and the queen. The king must move, and Nxc6 wins the queen for nothing."
+    },
+    {
+      "id": "p13", "level": "intermediate", "themes": ["Fork", "Hanging piece"],
+      "fen": "3qk3/pp3ppp/8/7B/8/8/PP3PPP/1N2K3 b - - 0 1",
+      "line": ["d8a5", "b1d2", "a5h5"],
+      "hints": [
+        ["The bishop on h5 has no defender.", "...Qa5+ checks along the diagonal and looks along the fifth rank at h5."],
+        ["White blocked the check. Take the bishop."]
+      ],
+      "notes": { "0": "Check on the diagonal, attack on the rank." },
+      "wrong": { "d8g5": "...Qg5 attacks the bishop, but it isn't check, so White just moves it away. Attack it with check." },
+      "explain": "...Qa5+ forks the king and the loose bishop on h5. White has to deal with the check, and ...Qxh5 follows. A piece without a defender is always a target for a double attack."
+    },
+    {
+      "id": "p14", "level": "beginner", "themes": ["Pin"],
+      "fen": "4k3/ppp2ppp/3p4/4n3/8/8/PPP2PPP/4R1K1 w - - 0 1",
+      "line": ["f2f4"],
+      "hints": [["The knight on e5 can't move: your rook pins it to the king.", "Attack it with a pawn."]],
+      "wrong": { "e1e5": "Rxe5+ gives up your rook for the knight: ...dxe5. Attack the pinned knight with something cheaper." },
+      "explain": "f4 attacks the pinned knight with a pawn. It can't move without exposing the king, so Black loses it for at most a pawn."
+    },
+    {
+      "id": "p15", "level": "intermediate", "themes": ["Pin", "Winning material"],
+      "fen": "4k3/ppp2ppp/8/4q3/8/2N5/PPP2KPP/R7 w - - 0 1",
+      "line": ["a1e1", "e5e1", "f2e1"],
+      "hints": [
+        ["Black's queen and king are both on the e-file.", "Re1 pins the queen to the king, and your king protects the rook."],
+        ["Take back on e1."]
+      ],
+      "notes": { "0": "The queen is pinned: she can't leave the e-file." },
+      "explain": "Re1 pins the queen to her king. She can't step off the file, so the best Black has is ...Qxe1+ Kxe1, giving up the queen for a rook. White ends up a knight ahead."
+    },
+    {
+      "id": "p16", "level": "advanced", "themes": ["Pin"],
+      "fen": "r2q1rk1/pb3ppp/4pn2/3p2B1/3PP3/2N5/PP3PPP/R2Q1RK1 w - - 0 1",
+      "line": ["e4e5"],
+      "hints": [["Your bishop on g5 pins the knight on f6 to Black's queen.", "Attack the pinned knight with a pawn."]],
+      "wrong": {
+        "g5f6": "Bxf6 trades bishop for knight, which is only even. Attack the pinned knight with a pawn and win it.",
+        "e4d5": "exd5 trades pawns and releases the pressure. The pinned knight is the target."
+      },
+      "explain": "e5 attacks the knight, which can't move without uncovering the queen on d8. If ...h6, then exf6 hxg5 fxg7 and White comes out a piece ahead. A relative pin is only as strong as what's behind it: here, the queen."
+    },
+    {
+      "id": "p17", "level": "beginner", "themes": ["Skewer"],
+      "fen": "8/2k4r/1p4p1/8/8/8/5PPP/R5K1 w - - 0 1",
+      "line": ["a1a7", "c7d6", "a7h7"],
+      "hints": [
+        ["Black's king and rook stand on the same rank.", "Check along the seventh rank."],
+        ["The king stepped off the rank. Take the rook."]
+      ],
+      "notes": { "0": "Check along the seventh rank, with the rook behind the king." },
+      "explain": "Ra7+ skewers the king and the rook on the seventh rank. Once the king moves, Rxh7 wins the rook."
+    },
+    {
+      "id": "p18", "level": "intermediate", "themes": ["Skewer", "Winning material"],
+      "fen": "2q5/8/4k3/8/8/8/5PPP/3Q2K1 w - - 0 1",
+      "line": ["d1g4", "e6d6", "g4c8"],
+      "hints": [
+        ["The king on e6 and the queen on c8 share a diagonal.", "Check from g4."],
+        ["The queen is exposed now."]
+      ],
+      "notes": { "0": "Check along the diagonal, with Black's queen behind the king." },
+      "wrong": { "d1d5": "Qd5+ is check, but the king takes your queen. Check from further away, on the diagonal toward c8." },
+      "explain": "Qg4+ checks along the g4-c8 diagonal, the same line as Black's queen. The king has to step off it, and Qxc8 wins the queen."
+    },
+    {
+      "id": "p19", "level": "beginner", "themes": ["Hanging piece"],
+      "fen": "4k3/ppp2ppp/8/8/1b6/8/PPPQ1PPP/4K3 w - - 0 1",
+      "line": ["d2b4"],
+      "hints": [["Which black piece has no defender?", "The bishop on b4 attacks your queen, and nothing protects it."]],
+      "wrong": { "c2c3": "c3 attacks the bishop, but it simply moves away. Take it now." },
+      "explain": "Qxb4 wins a whole bishop. Before every move, check which enemy pieces are attacked and undefended."
+    },
+    {
+      "id": "p20", "level": "intermediate", "themes": ["Hanging piece", "Winning material"],
+      "fen": "2r3k1/pp3pp1/2b4p/4n3/3Q4/8/PP3PPP/3R2K1 w - - 0 1",
+      "line": ["d4e5"],
+      "hints": [["Look at every black piece your queen attacks. Which one has no defender?", "The knight on e5: neither the bishop nor the rook protects it."]],
+      "wrong": {
+        "d4a7": "Qxa7 takes only a pawn. A whole knight is loose.",
+        "d4d8": "Qd8+ is answered by ...Rxd8. Black's king has an escape square on h7, so the back rank is safe."
+      },
+      "explain": "Qxe5 wins the knight, which had no defender: the bishop on c6 covers d5 and e4, not e5, and the rook is on c8. Black's pawn on h6 gives the king an escape square, so there's no back-rank mate to look for."
+    },
+    {
+      "id": "p21", "level": "intermediate", "themes": ["Discovered attack", "Winning material"],
+      "fen": "3r2k1/5ppp/3b4/8/8/8/5PPP/3Q2K1 b - - 0 1",
+      "line": ["d6h2", "g1h2", "d8d1"],
+      "hints": [
+        ["Your rook on d8 lines up with White's queen, but your bishop is in the way.", "Move the bishop with check: ...Bxh2+."],
+        ["The queen on d1 is exposed."]
+      ],
+      "notes": { "0": "Check, and the rook now attacks the queen." },
+      "wrong": { "d6e5": "Moving the bishop uncovers the attack, but without check White takes first: Qxd8+." },
+      "explain": "...Bxh2+ is check, so White has no time to save the queen. After Kxh2, ...Rxd1 wins the queen for a bishop."
+    },
+    {
+      "id": "p22", "level": "beginner", "themes": ["Defence"],
+      "fen": "rn3rk1/ppp2ppp/3b4/8/7q/8/PPPP1PPP/RNBQ1RK1 w - - 0 1",
+      "prompt": "White to move. Black threatens mate. Stop it.",
+      "line": ["g2g3"],
+      "accept": { "0": ["h2h3"] },
+      "hints": [["Black's queen and bishop both aim at h2.", "A pawn move can block the bishop's diagonal and attack the queen."]],
+      "wrong": {
+        "f2f4": "f4 blocks the bishop, but it loses material and weakens your king. There's a cleaner pawn move.",
+        "f1e1": "Re1 doesn't stop ...Qxh2+ and mate. Deal with the threat on h2."
+      },
+      "explain": "g3 blocks the bishop's diagonal and attacks the queen, so ...Qxh2 is no longer mate. (h3 also holds: the pawn on h3 blocks the queen's path to h2.) Always ask what your opponent threatens before you play."
+    },
+    {
+      "id": "p23", "level": "intermediate", "themes": ["Defence"],
+      "fen": "r4rk1/pb3ppp/1p6/6q1/8/1P2P3/PB3PPP/R2Q1RK1 w - - 0 1",
+      "prompt": "White to move. Black threatens mate on g2. Defend.",
+      "line": ["f2f3"],
+      "accept": { "0": ["e3e4", "g2g3"] },
+      "hints": [["Black's queen and bishop both aim at g2.", "Block the bishop's long diagonal with a pawn, or move the g-pawn out of the line."]],
+      "wrong": {
+        "g2g4": "g4 blocks nothing and loosens your king further. Block the bishop's diagonal instead.",
+        "d1d4": "Qd4 offers a trade but doesn't stop ...Qxg2#. Deal with the mate threat."
+      },
+      "explain": "f3 blocks the b7-bishop's diagonal, so g2 is defended by the king alone against the queen alone. e4 blocks the same diagonal and g3 moves the target off it; all three hold. Moves that ignore the threat lose to ...Qxg2#."
+    }
+  ]
 }
