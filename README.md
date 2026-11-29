@@ -70,6 +70,14 @@ Stockfish), because the self-play network is too weak to be fun to play. One pie
 knowledge is on by default at play time: the network's search blends in a material count
 (`material_weight = 0.30`). Set it to `0.0` for pure AlphaZero.
 
+The site also teaches the game. The **[Learn tab](https://rlchess.xyz/#learn)** has 28
+interactive lessons (beginner, intermediate and advanced ideas, plus six openings played
+move by move as White and as Black) and 23 original puzzles, all on the same board as
+Play. Every move you make is checked, with hints, feedback on wrong moves, and opponent
+replies in multi-move solutions. Progress stays in your browser. The content lives in
+[`web/static/learn/`](web/static/learn/) as plain JSON, so adding a lesson or puzzle
+means adding an entry, not code.
+
 ### What this project demonstrates
 
 - **Reinforcement learning from scratch** — the full AlphaZero loop (network ↔ search ↔ self-play), no RL libraries.
@@ -344,6 +352,15 @@ pytest -q
 
 The same suite runs automatically on every push via GitHub Actions (see the
 `tests` badge above).
+
+The suite also checks that every lesson and puzzle on the Learn tab is legal chess:
+each FEN is a valid position and each solution line is legal move by move. To also check
+that every answer is the engine's choice and that each puzzle has only one good move, run
+the checker with a Stockfish binary:
+
+```bash
+python tools/check_learn_content.py --stockfish path/to/stockfish
+```
 
 ### Tracking training progress
 
