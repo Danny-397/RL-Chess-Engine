@@ -110,7 +110,7 @@ main:focus { outline: none; }
   .brand:hover { text-decoration: none; color: var(--ink); }
   nav { display: flex; gap: var(--s-5); margin-left: auto; height: 100%; }
   nav button {
-    position: relative; height: 100%;
+    position: relative; height: 100%; white-space: nowrap;
     background: none; border: 0; padding: 0; cursor: pointer;
     font: 500 14px var(--sans); color: var(--ink-2);
     transition: color var(--fast) var(--ease);
@@ -456,6 +456,21 @@ main:focus { outline: none; }
   .banner.draw { border-left-color: var(--ink-3); }
   .banner .btn { height: 32px; font-size: 13px; }
 
+  /* ---- learn: lessons and puzzles ----
+     Same table, same board, same hairlines as Play and the long-form pages:
+     no cards, one brass accent, green/red only for right and wrong. */
+  .learn { padding: var(--s-8) 0 var(--s-6); }
+  .learn-head h1 { font-family: var(--serif); font-weight: 600; font-size: clamp(36px, 4.4vw, 50px); line-height: 1.08; margin: 0 0 var(--s-3); letter-spacing: -.005em; }
+  .learn-head .lead { font-size: 18px; color: var(--ink-2); margin: 0 0 var(--s-6); max-width: 640px; }
+  .learn-tabs { display: flex; gap: var(--s-5); border-bottom: 1px solid var(--rule); margin-bottom: var(--s-6); }
+  .learn-tabs button { position: relative; height: 40px; padding: 0; background: none; border: 0; cursor: pointer;
+    font: 500 14px var(--sans); color: var(--ink-2); transition: color var(--fast) var(--ease); }
+  .learn-tabs button:hover { color: var(--ink); }
+  .learn-tabs button[aria-selected="true"] { color: var(--ink); }
+  .learn-tabs button[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--brass); }
+  .learn-loading { color: var(--ink-3); font-size: 14px; }
+  @media (max-width: 640px) { .learn { padding-top: var(--s-7); } .learn-head .lead { font-size: 16px; margin-bottom: var(--s-5); } }
+
   /* ---- long-form pages (findings, how it works) ---- */
   .prose { max-width: 700px; padding: var(--s-8) 0 var(--s-6); }
   .prose h1 { font-family: var(--serif); font-weight: 600; font-size: clamp(36px, 4.4vw, 50px); line-height: 1.08; margin: 0 0 var(--s-4); letter-spacing: -.005em; }
@@ -526,8 +541,9 @@ main:focus { outline: none; }
   <nav aria-label="Sections">
     <button data-tab="home" class="active">Home</button>
     <button data-tab="play">Play</button>
+    <button data-tab="learn">Learn</button>
     <button data-tab="findings">Findings</button>
-    <button data-tab="learn">How it works</button>
+    <button data-tab="how">How it works</button>
   </nav>
 </header>
 
@@ -707,6 +723,26 @@ main:focus { outline: none; }
           <div class="caprow"><div class="lbl" id="capOppLbl">By the engine</div><div class="cap" id="capOpp"></div></div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- ===================== LEARN ===================== -->
+  <!-- Lessons and puzzles. The page frame is here; static/learn.js renders the
+       views into #learnView from static/learn/*.json. It has its own board
+       (same frame, squares and pieces as Play) and never touches the engine. -->
+  <section id="learn" class="view">
+    <div class="learn">
+      <div class="learn-head">
+        <h1>Learn Chess</h1>
+        <p class="lead">Improve your chess through interactive lessons, tactical exercises, and practical explanations.</p>
+        <div class="learn-tabs" role="tablist" aria-label="Learn sections">
+          <button type="button" role="tab" data-learn="" aria-selected="true">Overview</button>
+          <button type="button" role="tab" data-learn="lessons" aria-selected="false">Lessons</button>
+          <button type="button" role="tab" data-learn="puzzles" aria-selected="false">Puzzles</button>
+        </div>
+      </div>
+      <div id="learnView" aria-live="polite"><p class="learn-loading">Loading lessons and puzzles…</p></div>
+      <noscript><p class="learn-loading">Lessons and puzzles need JavaScript.</p></noscript>
     </div>
   </section>
 
@@ -992,7 +1028,7 @@ main:focus { outline: none; }
   </section>
 
   <!-- ===================== HOW IT WORKS ===================== -->
-  <section id="learn" class="view">
+  <section id="how" class="view">
     <article class="prose">
       <h1>How it works</h1>
       <p class="lead">The three parts of AlphaZero (a network, a search and a self-play loop),
@@ -1164,12 +1200,16 @@ main:focus { outline: none; }
 // ----------------------------- tab switching -----------------------------
 const views = document.querySelectorAll('.view');
 const navBtns = document.querySelectorAll('nav button');
-// Tabs are deep-linkable: rlchess.xyz/#play, #findings and #learn open that tab
-// directly, so the portfolio and the technical report can link straight to it,
-// and the browser's back button moves between tabs.
-const TAB_IDS = ['home', 'play', 'findings', 'learn'];
-function showTab(tab, opts = {}) {
-  if (!TAB_IDS.includes(tab)) tab = 'home';
+// Tabs are deep-linkable: rlchess.xyz/#play, #learn, #findings and #how open that
+// tab directly, so the portfolio and the technical report can link straight to it,
+// and the browser's back button moves between tabs. Learn has sub-routes after a
+// slash (#learn/lessons/forks, #learn/puzzles/p07), which static/learn.js renders.
+const TAB_IDS = ['home', 'play', 'learn', 'findings', 'how'];
+function showTab(route, opts = {}) {
+  let [tab, ...rest] = String(route || '').split('/');
+  if (!TAB_IDS.includes(tab)) { tab = 'home'; rest = []; }
+  const sub = tab === 'learn' ? rest.join('/') : '';
+  route = sub ? tab + '/' + sub : tab;
   views.forEach(v => v.classList.toggle('active', v.id === tab));
   navBtns.forEach(b => {
     const on = b.dataset.tab === tab;
@@ -1177,12 +1217,13 @@ function showTab(tab, opts = {}) {
     b.setAttribute('aria-current', on ? 'page' : 'false');
   });
   if (!opts.fromHash) {
-    const hash = tab === 'home' ? location.pathname + location.search : '#' + tab;
+    const hash = tab === 'home' ? location.pathname + location.search : '#' + route;
     if (opts.replace) history.replaceState(null, '', hash);
-    else if (('#' + tab) !== location.hash) history.pushState(null, '', hash);
+    else if (('#' + route) !== location.hash) history.pushState(null, '', hash);
   }
   if (!opts.noScroll) window.scrollTo({ top: 0, behavior: 'smooth' });
   if (tab === 'findings') initReplay();
+  if (tab === 'learn' && window.Learn) window.Learn.route(sub);
 }
 window.addEventListener('popstate', () => showTab(location.hash.slice(1) || 'home', { fromHash: true }));
 window.addEventListener('hashchange', () => showTab(location.hash.slice(1) || 'home', { fromHash: true }));
@@ -2272,5 +2313,6 @@ function initReplay() {
   }).catch(() => { box.hidden = true; });
 }
 </script>
+<script src="static/learn.js"></script>
 </body>
 </html>
