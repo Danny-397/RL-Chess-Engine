@@ -26,7 +26,7 @@ from __future__ import annotations
 import argparse
 import os
 import re
-from typing import List, Optional, Tuple
+from typing import List, Optional
 
 # Regexes for the two kinds of lines we care about.  ``.*?`` keeps them robust to
 # extra fields that were added to the log format over time (e.g. ``games=``).

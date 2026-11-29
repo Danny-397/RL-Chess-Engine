@@ -46,7 +46,7 @@ import numpy as np
 
 import chess
 
-from config import NUM_INPUT_PLANES, NUM_ACTIONS
+from config import NUM_INPUT_PLANES
 
 
 # Standard relative piece values (the king is priceless and never captured).

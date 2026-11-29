@@ -46,7 +46,7 @@ import glob
 import os
 import re
 from collections import OrderedDict
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, Optional
 
 import chess
 import chess.pgn

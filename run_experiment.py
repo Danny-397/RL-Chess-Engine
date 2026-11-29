@@ -38,14 +38,13 @@ Everything is a knob; run ``python run_experiment.py --help`` for the full list.
 from __future__ import annotations
 
 import argparse
-import dataclasses
 import json
 import os
 import shutil
 import subprocess
 import sys
 import time
-from typing import Dict, Optional
+from typing import Dict
 
 from config import Config
 import analyze_selfplay as asp
