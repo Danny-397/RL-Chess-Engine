@@ -3,11 +3,10 @@
 [![▶ Play Live](https://img.shields.io/badge/%E2%96%B6%20Play-rlchess.xyz-2ea44f?style=for-the-badge)](https://rlchess.xyz/)
 
 [![Vercel](https://img.shields.io/badge/Vercel-Live-000000?logo=vercel&logoColor=white)](https://rlchess.xyz/)
-[![Render](https://img.shields.io/badge/Render-Live-46E3B7?logo=render&logoColor=white)](https://rl-chess-engine.onrender.com/)
 [![tests](https://github.com/Danny-397/RL-Chess-Engine/actions/workflows/tests.yml/badge.svg)](https://github.com/Danny-397/RL-Chess-Engine/actions/workflows/tests.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**▶ Play it live: [rlchess.xyz](https://rlchess.xyz/)** &nbsp;·&nbsp; mirror: [onrender.com](https://rl-chess-engine.onrender.com/)
+**▶ Play it live: [rlchess.xyz](https://rlchess.xyz/)**
 
 <p align="center">
   <a href="https://rlchess.xyz/">
@@ -225,6 +224,9 @@ blueprint is included:
 1. Push this repo to GitHub (already done if you cloned it from there).
 2. On [Render](https://render.com): **New + → Blueprint**, pick this repo, **Apply**.
 3. Open the URL Render gives you and play. That URL is the complete site.
+
+The live site runs on Vercel (below), not Render: Render's free hours are shared
+by every free service on an account, and the site doesn't need a second copy.
 
 Or configure a **Web Service** manually:
 
