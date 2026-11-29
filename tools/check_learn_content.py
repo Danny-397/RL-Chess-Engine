@@ -224,7 +224,8 @@ def main() -> int:
     problems = check_rules()
     for p in problems:
         print("RULES:", p)
-    notes = check_engine(args.stockfish, args.depth, args.margin, args.unique_gap) if args.stockfish else []
+    # The engine pass assumes legal lines, so it only runs once the rules pass.
+    notes = check_engine(args.stockfish, args.depth, args.margin, args.unique_gap) if args.stockfish and not problems else []
     for n in notes:
         print("ENGINE:", n)
     L, P = load("lessons.json"), load("puzzles.json")
