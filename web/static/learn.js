@@ -342,7 +342,7 @@
         this.busy = true; this.board.setLocked(true);
         this.ui.feedback('good', note || 'Correct.', 'Keep going: your opponent replies.');
         await sleep(520);
-        if (!this.board.game) return;
+        if (this.dead) return;                  // the view was left meanwhile
         const reply = this.board.play(this.ex.line[this.ply]);
         this.ply += 1;
         this.busy = false; this.board.setLocked(false); this.board.cue();
@@ -356,6 +356,7 @@
         this.board.render();
         this.ui.feedback('bad', this.whyWrong(mv), 'Try again.');
         await sleep(950);
+        if (this.dead) return;
         this.board.undo(); this.board.clearMarks(); this.board.render();
         this.busy = false; this.board.setLocked(false);
         this.ui.update(this);
@@ -364,11 +365,16 @@
     whyWrong(mv) {
       const own = (this.ex.wrong || {})[uciOf(mv)];
       if (own) return own;
+      // No note for this move: say what concretely goes wrong, without giving the answer away.
       const g = this.board.game;
+      const takers = g.moves({ verbose: true }).filter(m => m.to === mv.to);
+      const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
       if (this.ex.mate && !g.in_check()) return `${mv.san} doesn't give check. When you're looking for mate, start with the checks.`;
-      if (this.ex.mate && !g.in_checkmate() && this.isLastMine()) return `${mv.san} is check, but the king has a way out. Count the escape squares.`;
+      if (this.ex.mate && takers.length) return `${mv.san} is check, but ${takers[0].san} simply takes the piece.`;
+      if (this.ex.mate) return `${mv.san} is check, but the king slips out of the net. Count its escape squares.`;
       if (this.ex.wrongDefault) return this.ex.wrongDefault;
-      return `${mv.san} is legal, but it misses the idea of this position.`;
+      if (takers.length && VAL[mv.piece] >= 3 && !mv.captured) return `${mv.san} puts the ${({ n: 'knight', b: 'bishop', r: 'rook', q: 'queen' })[mv.piece]} where ${takers[0].san} can take it.`;
+      return `${mv.san} is legal, but it lets your opponent off. Look for a more forcing move.`;
     }
     onIllegal(from, to, piece) {
       if (this.done || this.busy || !piece) return;
@@ -417,6 +423,7 @@
         this.board.play(this.ex.line[this.ply]); this.ply += 1;
         this.ui.update(this);
         if (this.ply < this.ex.line.length) await sleep(700);
+        if (this.dead) return;
       }
       this.busy = false;
       this.finish('Here is the solution.');
@@ -427,7 +434,10 @@
   // Views
   // ---------------------------------------------------------------------------
   let current = null;                         // the live board, torn down between views
-  function teardown() { if (current && current.board) current.board.destroy(); current = null; }
+  function teardown() {
+    if (current) { if (current.ex) current.ex.dead = true; if (current.board) current.board.destroy(); }
+    current = null;
+  }
 
   const go = (sub) => showTab(sub ? 'learn/' + sub : 'learn');
   function setTabs(section) {
@@ -537,7 +547,9 @@
     const start = () => {
       $('.explain').hidden = true; $('[data-act=nextex]').hidden = true;
       ui.feedback('', '', ''); $('.hint-text').textContent = '';
+      if (ex) ex.dead = true;
       ex = new Exercise(board, lesson.exercises[k], ui);
+      current.ex = ex;
     };
     current = { board };
     start();
@@ -689,7 +701,9 @@
     const start = () => {
       $('.explain').hidden = true; $('[data-act=nextpz]').classList.remove('primary');
       ui.feedback('', '', ''); $('.hint-text').textContent = '';
+      if (ex) ex.dead = true;
       ex = new Exercise(board, pz, ui);
+      current.ex = ex;
     };
     current = { board };
     start();
