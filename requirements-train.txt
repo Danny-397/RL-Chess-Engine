@@ -3,5 +3,5 @@
 # alpha-beta engine).  Install alongside the runtime deps:
 #   pip install -r requirements.txt -r requirements-train.txt
 torch>=2.15.0          # neural network + autograd
-numpy>=2.5.4         # tensor/array plumbing
+numpy>=2.5.5         # tensor/array plumbing
 pytest>=9.2.0         # test suite (development only)
