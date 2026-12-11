@@ -274,10 +274,11 @@
       const p = d.puzzles[id] || (d.puzzles[id] = { solved: false, firstTry: false, attempts: 0 });
       p.attempts += 1; this.save();
     },
-    finishPuzzle(pz, clean, title) {
+    // clean: no hint or solution used; noErrors: no wrong move either (needed for "first try").
+    finishPuzzle(pz, clean, title, noErrors) {
       const d = this.load();
       const p = d.puzzles[pz.id] || (d.puzzles[pz.id] = { solved: false, firstTry: false, attempts: 1 });
-      const first = !p.solved && clean && p.attempts <= 1;
+      const first = !p.solved && clean && noErrors && p.attempts <= 1;
       p.solved = true; p.firstTry = p.firstTry || first; p.at = Date.now();
       this.save();
       this.activity({ kind: 'puzzle', id: pz.id, title, result: clean ? 'Solved' : 'Solved with help' });
@@ -319,7 +320,7 @@
     get myTotal() { return Math.ceil(this.ex.line.length / 2); }
     restart() {
       this.ply = 0; this.hintLevel = 0; this.busy = false; this.done = false;
-      this.errors = 0; this.helped = this.helped || false;
+      this.errors = 0; this.helped = false;
       this.board.load(this.ex.fen);
       this.board.setLocked(false);
       this.ui.update(this);
@@ -645,18 +646,20 @@
       onIllegal: (f, t, p) => ex && ex.onIllegal(f, t, p),
     });
     let ex = null;
-    const start = () => {
+    const start = (keep) => {               // keep: Restart, so an earlier hint or wrong move still counts
       $('.explain').hidden = true; $('[data-act=nextex]').hidden = true;
       ui.feedback('', '', ''); $('.hint-text').textContent = '';
-      if (ex) ex.dead = true;
+      const prev = ex;
+      if (prev) prev.dead = true;
       ex = new Exercise(board, lesson.exercises[k], ui);
+      if (keep && prev) ex.helped = prev.helped;
       current.ex = ex;
     };
     current = { board };
     start();
     view.querySelector('.ex-controls').addEventListener('click', e => {
       const act = e.target.closest('[data-act]'); if (!act || !ex) return;
-      ({ hint: () => ex.hint(), back: () => ex.back(), restart: () => { ex.helped = false; start(); }, solution: () => ex.solution() })[act.dataset.act]();
+      ({ hint: () => ex.hint(), back: () => ex.back(), restart: () => start(true), solution: () => ex.solution() })[act.dataset.act]();
     });
     view.querySelector('.ex-next').addEventListener('click', e => {
       const act = e.target.closest('[data-act]'); if (!act) return;
@@ -788,7 +791,7 @@
         $('.explain').hidden = false;
         $('.explain-text').textContent = pz.explain;
         const clean = !x.helped && x.errors === 0;
-        Store.finishPuzzle(pz, !x.helped, puzzleTitle(pz));
+        Store.finishPuzzle(pz, !x.helped, puzzleTitle(pz), x.errors === 0);
         $('.fb-sub').textContent = clean ? 'Solved on the first try.' : (x.helped ? 'Solved with help. It stays on your list to try again.' : 'Solved.');
         $('[data-act=nextpz]').classList.add('primary');
         ui.update(x);
@@ -799,18 +802,20 @@
       onIllegal: (f, t, p) => ex && ex.onIllegal(f, t, p),
     });
     let ex = null;
-    const start = () => {
+    const start = (keep) => {               // keep: Restart, so an earlier hint or wrong move still counts
       $('.explain').hidden = true; $('[data-act=nextpz]').classList.remove('primary');
       ui.feedback('', '', ''); $('.hint-text').textContent = '';
-      if (ex) ex.dead = true;
+      const prev = ex;
+      if (prev) prev.dead = true;
       ex = new Exercise(board, pz, ui);
+      if (keep && prev) { ex.helped = prev.helped; ex.errors = prev.errors; }
       current.ex = ex;
     };
     current = { board };
     start();
     $('.ex-controls').addEventListener('click', e => {
       const act = e.target.closest('[data-act]'); if (!act || !ex) return;
-      ({ hint: () => ex.hint(), back: () => ex.back(), restart: () => { ex.helped = false; start(); }, solution: () => ex.solution() })[act.dataset.act]();
+      ({ hint: () => ex.hint(), back: () => ex.back(), restart: () => start(true), solution: () => ex.solution() })[act.dataset.act]();
     });
     $('[data-act=nextpz]').addEventListener('click', () => {
       const nx = nextPuzzle(pz.id);
