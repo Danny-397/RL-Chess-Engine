@@ -1,7 +1,7 @@
 {
   "levels": [
     { "id": "beginner", "title": "Beginner", "blurb": "How the pieces move, what to do in the first moves, and how games are won." },
-    { "id": "openings", "title": "Openings", "blurb": "Six main lines to play move by move, three as White and three as Black, with the idea behind every move." },
+    { "id": "openings", "title": "Openings", "blurb": "Watch each opening played out, play it along with the board, then try it from memory. Main lines and the variations you'll meet most." },
     { "id": "intermediate", "title": "Intermediate", "blurb": "The tactics that decide most games, and the first positional rules." },
     { "id": "advanced", "title": "Advanced", "blurb": "Structures, squares, plans and endgames: thinking beyond the next capture." }
   ],
@@ -248,38 +248,78 @@
       "summary": "1.e4 e5 2.Nf3 Nc6 3.Bc4: quick development and a bishop aimed at f7.",
       "body": [
         "The Italian is one of the oldest openings, and still one of the best ways to learn open positions. White takes the center with the e-pawn, develops the kingside knight with a threat, and puts the bishop on c4, where it aims at f7, the square next to Black's king that only the king defends.",
-        "The modern plan is c3 and d4: build a full pawn center, with c3 supporting d4. Black's usual answer is to strike back in the center at once.",
-        "Play White's moves. Black's replies come automatically, and after each move you'll see why it's played."
+        "The first three moves are the same in every line here. What changes is whether White opens the center at once, builds up slowly, or goes straight for f7."
       ],
-      "exercises": [
+      "lines": [
         {
-          "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-          "objective": "Play the Italian Game as White, from the first move to 5.d4.",
-          "line": ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5", "c2c3", "g8f6", "d2d4"],
-          "hints": [
-            ["Start with a pawn in the center.", "The king's pawn, two squares."],
-            ["Develop a knight with a threat.", "The g1-knight attacks e5 from f3."],
-            ["Develop the bishop to its most active square.", "From c4 the bishop aims at f7."],
-            ["Prepare d4 with a pawn move.", "c3 will support a pawn on d4."],
-            ["Now take the center.", "Push the d-pawn two squares."]
+          "id": "main",
+          "name": "The main line: 4.c3 and 5.d4",
+          "summary": "White builds a big pawn center as fast as possible.",
+          "moves": [
+            ["e4", "White takes the center and opens lines for the queen and the f1-bishop."],
+            ["e5", "Black takes an equal share of the center."],
+            ["Nf3", "The knight develops and attacks e5 straight away."],
+            ["Nc6", "Black develops and defends the pawn."],
+            ["Bc4", "The Italian bishop, aimed at f7."],
+            ["Bc5", "Black's bishop does the same, aiming at f2 and watching d4."],
+            ["c3", "White prepares d4. If Black takes there, the c3-pawn can take back."],
+            ["Nf6", "Black develops and attacks e4."],
+            ["d4", "White takes the center and hits the c5-bishop."],
+            ["exd4", "Black takes, so the bishop isn't lost."],
+            ["cxd4", "White takes back and has two pawns side by side in the center."],
+            ["Bb4+", "Black moves the bishop out of danger with a check."],
+            ["Bd2", "The calmest answer. White blocks the check and offers a trade of bishops."]
           ],
-          "notes": {
-            "0": "1.e4 takes the center and opens lines for the queen and the f1-bishop.",
-            "1": "2.Nf3 develops and attacks e5 straight away.",
-            "2": "3.Bc4, the Italian bishop, aimed at f7.",
-            "3": "4.c3 prepares d4, and the c3 pawn will support it.",
-            "4": "5.d4 builds the big center. Black usually answers 5...exd4."
-          },
           "wrong": {
-            "d2d4": "1.d4 is a fine move, but it starts different openings. The Italian begins with the king's pawn.",
-            "f1b5": "Bb5 is the Ruy Lopez, an excellent opening, but this lesson is the Italian: put the bishop on c4.",
-            "b1c3": "Nc3 is natural, but it blocks the c-pawn that the Italian uses to prepare d4.",
-            "e1g1": "Castling is a common and good move in the Italian, but this lesson follows the main line: prepare d4 first.",
-            "d2d3": "d3 is the quiet Giuoco Pianissimo, very popular today. This lesson follows the sharper main line with c3 and d4.",
-            "f3g5": "Ng5 attacks f7, but moving the knight twice in the opening loses time. Develop or prepare the center."
+            "1.d4": "1.d4 is a fine move, but it starts different openings. The Italian begins with the king's pawn.",
+            "3.Bb5": "3.Bb5 is the Ruy Lopez, an excellent opening, but this lesson is the Italian: put the bishop on c4.",
+            "4.O-O": "Castling is a common and good move here, but these lines prepare the center first with c3."
           },
-          "wrongDefault": "That's legal, but it isn't the Italian main line. The hint shows the idea.",
-          "explain": "You've played the Italian main line: 1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4. White develops quickly, aims at f7 and builds a broad pawn center. After 5...exd4 6.cxd4 Bb4+ the game is sharp and open."
+          "explain": "White has the broad center that 4.c3 was played for, and will castle next. Black's job is to hit that center quickly with ...d5. The game is open, so quick development matters."
+        },
+        {
+          "id": "quiet",
+          "name": "The quiet line: 5.d3",
+          "summary": "White keeps the center closed and gets every piece ready first. A good first choice, because nothing is forced.",
+          "moves": [
+            ["e4", ""],
+            ["e5", ""],
+            ["Nf3", ""],
+            ["Nc6", ""],
+            ["Bc4", ""],
+            ["Bc5", ""],
+            ["c3", ""],
+            ["Nf6", ""],
+            ["d3", "Instead of pushing to d4, White supports e4 and keeps d4 for later."],
+            ["d6", "Black supports e5 and opens the c8-bishop."],
+            ["O-O", "White's king is safe."],
+            ["O-O", "So is Black's."],
+            ["Re1", "The rook backs up e4, so White can play d4 later from a position of strength."]
+          ],
+          "explain": "White's next moves are usually Nbd2, then the knight travels by f1 to g3, close to Black's king. The d4 push comes when everything is ready."
+        },
+        {
+          "id": "two-knights",
+          "name": "The Two Knights: 3...Nf6 4.Ng5",
+          "summary": "Black attacks e4 instead of copying the bishop. White can go straight for f7.",
+          "moves": [
+            ["e4", ""],
+            ["e5", ""],
+            ["Nf3", ""],
+            ["Nc6", ""],
+            ["Bc4", ""],
+            ["Nf6", "The Two Knights. Black attacks e4, but the knight now blocks the queen's view of g5."],
+            ["Ng5", "White attacks f7 twice, with the knight and the bishop."],
+            ["d5", "The best defence. Black blocks the bishop's line to f7."],
+            ["exd5", "White takes the pawn."],
+            ["Na5", "Black attacks the bishop. Taking back on d5 with the knight is risky, because White can then sacrifice a knight on f7."],
+            ["Bb5+", "White moves the bishop with a check, so no time is lost."],
+            ["c6", "Black blocks the check and attacks the bishop again."],
+            ["dxc6", "White takes."],
+            ["bxc6", "Black takes back and attacks the bishop once more."],
+            ["Be2", "The bishop retreats to a safe square. White is a pawn up."]
+          ],
+          "explain": "White has an extra pawn, and Black has quicker development and attacking chances for it. Black will chase the knight on g5 next with ...h6. If that sounds too sharp, the quiet 4.d3 is a good alternative."
         }
       ]
     },
@@ -290,38 +330,70 @@
       "title": "The Queen's Gambit",
       "summary": "1.d4 d5 2.c4: offer a wing pawn to win control of the center.",
       "body": [
-        "In the Queen's Gambit, White offers the c-pawn to lure Black's d-pawn away from the center. It isn't a real sacrifice: if Black takes on c4, White usually wins the pawn back while building a strong center.",
-        "Against the solid 2...e6 (the Queen's Gambit Declined), White develops the queenside knight, pins Black's knight with the bishop, and finishes development calmly.",
-        "Play White's moves through to 6.Nf3."
+        "The Queen's Gambit offers a side pawn to pull Black's d-pawn away from the center. It isn't a true gambit: if Black takes on c4, White can usually win the pawn back.",
+        "Black has three main answers, and each gives its own kind of game: defend with ...e6, take the pawn, or defend with ...c6."
       ],
-      "exercises": [
+      "lines": [
         {
-          "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-          "objective": "Play the Queen's Gambit Declined main line as White, through 6.Nf3.",
-          "line": ["d2d4", "d7d5", "c2c4", "e7e6", "b1c3", "g8f6", "c1g5", "f8e7", "e2e3", "e8g8", "g1f3"],
-          "hints": [
-            ["Begin with the queen's pawn.", "d4, two squares."],
-            ["Offer the gambit pawn.", "The c-pawn attacks d5."],
-            ["Develop toward the center.", "The b1-knight adds pressure on d5."],
-            ["Develop the bishop with a pin.", "From g5 the bishop pins the f6-knight to the queen."],
-            ["Open the way for your other bishop.", "e3 frees the f1-bishop and supports d4."],
-            ["Finish the kingside development.", "The g1-knight to f3."]
+          "id": "declined",
+          "name": "Declined: 2...e6",
+          "summary": "Black holds the center with a second pawn. The classical main line.",
+          "moves": [
+            ["d4", "White takes the center with the queen's pawn, which the queen already defends."],
+            ["d5", "Black takes an equal share and stops e4."],
+            ["c4", "The Queen's Gambit. White attacks d5 from the side."],
+            ["e6", "Black defends d5 with a pawn. The cost is that the c8-bishop is shut in."],
+            ["Nc3", "White develops and adds a second attacker to d5."],
+            ["Nf6", "Black adds a defender."],
+            ["Bg5", "White pins that defender to the queen, which puts more pressure on d5."],
+            ["Be7", "Black breaks the pin."],
+            ["e3", "White supports d4 and opens the f1-bishop."],
+            ["O-O", "Black's king is safe."],
+            ["Nf3", "White develops the last knight and is nearly ready to castle."]
           ],
-          "notes": {
-            "0": "1.d4 takes the center; the pawn is protected by the queen.",
-            "1": "2.c4, the gambit: if Black takes, White regains the pawn and keeps the center.",
-            "2": "3.Nc3 develops and adds a third attacker to d5.",
-            "3": "4.Bg5 pins the knight: it can't move without exposing Black's queen.",
-            "4": "5.e3 frees the f1-bishop and keeps d4 solid.",
-            "5": "6.Nf3 completes the minor pieces. Castling and a fight for the center follow."
-          },
           "wrong": {
-            "e2e4": "1.e4 starts the open games. The Queen's Gambit begins with the queen's pawn.",
-            "c4d5": "Taking on d5 is the Exchange Variation, a fine choice. This lesson follows the main line: keep developing.",
-            "g1f3": "Nf3 is a good move here too, but this lesson plays the knight from b1 first."
+            "1.e4": "1.e4 is a great move, but the Queen's Gambit begins with the queen's pawn.",
+            "2.Nf3": "2.Nf3 is sound, but the Queen's Gambit attacks d5 at once with the c-pawn."
           },
-          "wrongDefault": "That's legal, but it isn't the main line of the Queen's Gambit. The hint shows the idea.",
-          "explain": "You've played 1.d4 d5 2.c4 e6 3.Nc3 Nf6 4.Bg5 Be7 5.e3 O-O 6.Nf3, the main line of the Queen's Gambit Declined. White has easy development and pressure on d5; Black is solid and will look for ...c5 or ...e5 to free the game."
+          "explain": "White's usual plan is Rc1 and Bd3, with pressure down the c-file and in the center. Black is solid and will look for ...c5 or ...dxc4 to free the game."
+        },
+        {
+          "id": "accepted",
+          "name": "Accepted: 2...dxc4",
+          "summary": "Black takes the pawn. White doesn't panic, and wins it back with the bishop.",
+          "moves": [
+            ["d4", ""],
+            ["d5", ""],
+            ["c4", ""],
+            ["dxc4", "Black takes and gives up the center for now."],
+            ["Nf3", "White develops first and stops Black from hitting back with ...e5."],
+            ["Nf6", "Black develops and stops e4."],
+            ["e3", "Now the f1-bishop attacks the c4-pawn."],
+            ["e6", "Black opens the f8-bishop. Trying to hold the pawn with ...b5 would run into a4."],
+            ["Bxc4", "White has the pawn back and a fine bishop."],
+            ["c5", "Black hits the center."],
+            ["O-O", "White castles and is ready to play in the center."]
+          ],
+          "explain": "The material is level. White has a little more space and easy development. Black will try to trade pawns on d4 and play against a lone white d-pawn."
+        },
+        {
+          "id": "slav",
+          "name": "The Slav: 2...c6",
+          "summary": "Black defends d5 and keeps the c8-bishop's diagonal open.",
+          "moves": [
+            ["d4", ""],
+            ["d5", ""],
+            ["c4", ""],
+            ["c6", "Black defends d5 with the c-pawn, so the c8-bishop isn't shut in."],
+            ["Nf3", "White develops."],
+            ["Nf6", "So does Black."],
+            ["Nc3", "White adds pressure on d5."],
+            ["dxc4", "Black takes now and is ready to hold the pawn with ...b5."],
+            ["a4", "White stops ...b5, so the c4-pawn can be won back."],
+            ["Bf5", "The bishop gets out before ...e6 closes the door. That is the point of the Slav. It also watches e4."],
+            ["e3", "White opens the f1-bishop, which will take on c4."]
+          ],
+          "explain": "White wins the pawn back with Bxc4 and then works toward e4. Black has a solid position with no bad pieces."
         }
       ]
     },
@@ -332,40 +404,68 @@
       "title": "The London System",
       "summary": "1.d4 and 2.Bf4: one solid setup against almost anything.",
       "body": [
-        "The London System is a setup more than a sequence: pawns on d4, e3 and c3, the dark-squared bishop out to f4 before e3 shuts it in, knights on f3 and d2. White can play it against nearly every Black defence.",
-        "The key detail is the order: the bishop goes out before e3. Once the pawn is on e3, the bishop on c1 can't get out.",
-        "Play White's moves through to 6.Nbd2."
+        "The London System is a setup more than a set of moves. White plays d4, brings the bishop out to f4, and builds a pawn triangle on c3, d4 and e3. It works against almost anything, so there is less to memorize.",
+        "Learn the normal setup first. Then see the two replies that ask White for something specific: the kingside fianchetto and an early ...Qb6."
       ],
-      "exercises": [
+      "lines": [
         {
-          "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-          "objective": "Build the London setup as White, through 6.Nbd2.",
-          "line": ["d2d4", "d7d5", "c1f4", "g8f6", "e2e3", "e7e6", "g1f3", "c7c5", "c2c3", "b8c6", "b1d2"],
-          "hints": [
-            ["Start with the queen's pawn.", "d4, two squares."],
-            ["Get the dark-squared bishop out first.", "Bf4, before the e-pawn moves."],
-            ["Now support d4 and open the other bishop.", "e3."],
-            ["Develop the kingside knight.", "Nf3."],
-            ["Black attacks d4. Support it with a pawn.", "c3 makes the pawn chain c3-d4-e3."],
-            ["Develop the last knight without blocking the c-pawn.", "Nd2, not Nc3."]
+          "id": "main",
+          "name": "The normal setup: against ...d5 and ...e6",
+          "summary": "The bishop comes out first, then the pawn triangle goes up behind it.",
+          "moves": [
+            ["d4", "White takes the center with the queen's pawn."],
+            ["d5", "Black does the same."],
+            ["Bf4", "The London bishop. It comes out before e3 shuts it in."],
+            ["Nf6", "Black develops."],
+            ["e3", "White supports d4 and opens the f1-bishop."],
+            ["e6", "Black opens the f8-bishop."],
+            ["Nf3", "White develops and controls e5."],
+            ["c5", "Black attacks d4."],
+            ["c3", "The triangle is complete. If Black takes on d4, a pawn can take back."],
+            ["Nc6", "Black adds pressure on d4."],
+            ["Nbd2", "The knight goes to d2, not c3, because a pawn already stands on c3. It supports Ne5 and e4."]
           ],
-          "notes": {
-            "0": "1.d4: the London starts with the queen's pawn.",
-            "1": "2.Bf4: the bishop gets out before e3 can lock it in.",
-            "2": "3.e3 supports d4 and opens the way for the f1-bishop.",
-            "3": "4.Nf3 develops and watches e5.",
-            "4": "5.c3 answers ...c5: d4 is now rock solid.",
-            "5": "6.Nbd2 develops behind the pawns. Next come Bd3, O-O and often a later e4."
-          },
           "wrong": {
-            "e2e3": "Playing e3 first shuts in your c1-bishop. In the London the bishop goes to f4 first.",
-            "c2c4": "c4 is the Queen's Gambit. The London keeps the c-pawn back for c3.",
-            "b1c3": "Nc3 blocks the c-pawn. In the London the knight goes to d2 so that c3 can support d4.",
-            "d4c5": "Taking on c5 gives up the center. Support d4 with a pawn instead.",
-            "c1g5": "Bg5 is a different system. In the London the bishop goes to f4."
+            "2.c4": "2.c4 is the Queen's Gambit, which has its own lesson. In the London, the bishop comes out first.",
+            "2.e3": "Careful with the order: e3 now shuts the c1-bishop in. Bring it out first."
           },
-          "wrongDefault": "That's legal, but it isn't the London setup. The hint shows the idea.",
-          "explain": "You've built the London: pawns on c3, d4 and e3, bishop on f4, knights on f3 and d2 (1.d4 d5 2.Bf4 Nf6 3.e3 e6 4.Nf3 c5 5.c3 Nc6 6.Nbd2). It's hard to break and easy to play: Bd3, O-O, and play in the center or on the kingside."
+          "explain": "White's plan is simple: Bd3, castle, a knight on e5, and an attack on the kingside. If Black offers a bishop trade with ...Bd6, Bg3 is a good answer."
+        },
+        {
+          "id": "fianchetto",
+          "name": "Against ...g6 and ...Bg7",
+          "summary": "Same setup, with one extra detail: give the bishop a place to hide.",
+          "moves": [
+            ["d4", ""],
+            ["Nf6", "Black develops first and doesn't commit the center pawns yet."],
+            ["Bf4", "The same bishop move. The London works against this too."],
+            ["g6", "Black prepares to put a bishop on g7."],
+            ["e3", "White supports d4 and opens the f1-bishop."],
+            ["Bg7", "The bishop presses on d4 along the diagonal."],
+            ["Nf3", "White develops and watches e5."],
+            ["O-O", "Black castles."],
+            ["Be2", "A modest square. From d3 the bishop would only run into the solid g6-pawn."],
+            ["d6", "Black prepares ...e5 or ...Nbd7."],
+            ["h3", "A useful small move. If a knight attacks the bishop from h5, it can drop back to h2 and stay on the board."]
+          ],
+          "explain": "White castles, then plays c3 or c4 and expands on the queenside. Black will try for ...e5 or ...c5. White's position is solid and easy to play."
+        },
+        {
+          "id": "early-qb6",
+          "name": "Against an early ...c5 and ...Qb6",
+          "summary": "The f4-bishop no longer guards b2, so Black attacks that pawn. White has a simple answer.",
+          "moves": [
+            ["d4", ""],
+            ["d5", ""],
+            ["Bf4", ""],
+            ["c5", "Black attacks d4 at once."],
+            ["e3", "White supports d4."],
+            ["Nc6", "Black adds pressure."],
+            ["c3", "White completes the triangle."],
+            ["Qb6", "Black attacks b2, the pawn the bishop left behind."],
+            ["Qb3", "White defends b2 and offers to trade queens. If Black takes on b3, the a-pawn takes back and opens the a-file for White's rook."]
+          ],
+          "explain": "Remember this one answer, because ...Qb6 is a common way to test the London: once your pawn is on c3 and the queen comes to b6, meet it with Qb3."
         }
       ]
     },
@@ -373,41 +473,259 @@
       "id": "opening-sicilian",
       "level": "openings",
       "side": "b",
-      "title": "The Sicilian Defence (Najdorf)",
-      "summary": "Answer 1.e4 with 1...c5 and fight for the center from the side.",
+      "title": "The Sicilian Defence",
+      "summary": "Answer 1.e4 with 1...c5 and fight for the center from the side. Eight lines, including the Najdorf and the Dragon, then four challenges.",
       "body": [
-        "The Sicilian is Black's most combative answer to 1.e4. Instead of copying White with 1...e5, Black hits d4 from the side with the c-pawn. When White plays d4, Black trades a wing pawn for White's central d-pawn, leaving Black with an extra central pawn for the middlegame.",
-        "The Najdorf, 5...a6, is a small move with a big job: it keeps White's pieces off b5 and prepares ...e5 or ...b5.",
-        "You're Black. White has played 1.e4; play Black's moves through to 5...a6."
+        "The Sicilian is Black's most combative answer to 1.e4. Instead of copying White with 1...e5, Black hits the d4 square from the side with the c-pawn.",
+        "The trade that defines it comes on move three. White plays d4, Black takes with the c-pawn, and White takes back with a knight. White gets faster development and more space. Black gets two center pawns against one, and a half-open c-file to attack down.",
+        "Start with the first four moves. The Najdorf and the Dragon both grow out of them, and the Sveshnikov and the Taimanov make the same trade by a slightly different road. The last three lines are for opponents who avoid the main road."
+      ],
+      "lines": [
+        {
+          "id": "first-moves",
+          "name": "The first four moves",
+          "group": "The Open Sicilian: White plays 2.Nf3 and 3.d4",
+          "summary": "The position most Sicilians start from. Learn this one first: the Najdorf and the Dragon both begin with these moves.",
+          "moves": [
+            ["e4", "White takes the center and opens lines for the queen and the f1-bishop."],
+            ["c5", "The Sicilian. The c-pawn controls d4 from the side, so White can't build a full pawn center for free."],
+            ["Nf3", "White develops a knight and prepares to push the d-pawn."],
+            ["d6", "Black covers the e5 square, so White can't easily push a pawn there later, and opens the way for the c8-bishop."],
+            ["d4", "White opens the center to use the lead in development."],
+            ["cxd4", "Black takes. This is the trade the Sicilian is built on: a side pawn for one of White's center pawns."],
+            ["Nxd4", "White takes back, and the knight stands well in the middle of the board."],
+            ["Nf6", "Black develops and attacks the e4-pawn, so White has to spend a move defending it."]
+          ],
+          "wrong": {
+            "1...e5": "1...e5 is a sound answer, but it leads to the open games. The Sicilian moves the c-pawn.",
+            "1...c6": "1...c6 is the Caro-Kann, which has its own lesson. The Sicilian pushes the c-pawn two squares."
+          },
+          "explain": "This is the Open Sicilian. Black has two center pawns (d6 and e7) against White's one, and the half-open c-file for a rook. White has more space and quicker development. White almost always defends e4 with 5.Nc3, and then Black's fifth move decides which Sicilian it is."
+        },
+        {
+          "id": "najdorf",
+          "name": "The Najdorf: 5...a6",
+          "group": "The Open Sicilian: White plays 2.Nf3 and 3.d4",
+          "summary": "The most famous Sicilian. One quiet pawn move keeps White's pieces off b5 and leaves Black's plans open.",
+          "moves": [
+            ["e4", ""],
+            ["c5", ""],
+            ["Nf3", ""],
+            ["d6", ""],
+            ["d4", ""],
+            ["cxd4", ""],
+            ["Nxd4", ""],
+            ["Nf6", ""],
+            ["Nc3", "White defends the e4-pawn and develops the other knight."],
+            ["a6", "The Najdorf move. No white knight or bishop can land safely on b5 now, so Black can play ...e5, and ...b5 is ready too."],
+            ["Be2", "A calm developing move. White gets ready to castle."],
+            ["e5", "Black takes space and pushes the knight off d4. With b5 covered, the knight has no good forward square."],
+            ["Nb3", "The knight steps back to safety."],
+            ["Be7", "Black develops the bishop and is ready to castle."],
+            ["O-O", "White's king is safe."],
+            ["O-O", "So is Black's. Both sides have finished the first stage of the game."]
+          ],
+          "explain": "Black's plan from here: ...Be6 and ...Nbd7 to finish developing, then ...b5 and a rook to c8 to press on the queenside. The d6-pawn needs looking after, and Black would love to get ...d5 in one day."
+        },
+        {
+          "id": "dragon",
+          "name": "The Dragon: 5...g6",
+          "group": "The Open Sicilian: White plays 2.Nf3 and 3.d4",
+          "summary": "Black's bishop goes to g7 and rules the long diagonal. Sharp, with a very clear plan for both sides.",
+          "moves": [
+            ["e4", ""],
+            ["c5", ""],
+            ["Nf3", ""],
+            ["d6", ""],
+            ["d4", ""],
+            ["cxd4", ""],
+            ["Nxd4", ""],
+            ["Nf6", ""],
+            ["Nc3", ""],
+            ["g6", "The Dragon. Black makes a home for the bishop on g7."],
+            ["Be3", "White supports the d4-knight and prepares Qd2."],
+            ["Bg7", "The Dragon bishop. It looks straight through d4 toward White's queenside."],
+            ["f3", "White props up e4 and stops a black knight from jumping to g4."],
+            ["O-O", "Black castles right away, behind the bishop."],
+            ["Qd2", "White lines up the queen and bishop to play Bh6 later, and clears the way to castle queenside."],
+            ["Nc6", "Black develops and puts more pressure on d4."]
+          ],
+          "wrong": {
+            "6...Ng4": "Careful: 6...Ng4 loses a piece. White checks with 7.Bb5+, and once Black blocks, White wins material. Put the bishop on g7 first."
+          },
+          "explain": "White usually castles queenside and pushes the h-pawn at Black's king. Black plays on the other side: ...Bd7, a rook to c8 on the half-open file, and a knight to c4. It's a race, so every move counts."
+        },
+        {
+          "id": "sveshnikov",
+          "name": "The Sveshnikov: 2...Nc6 and 5...e5",
+          "group": "The Open Sicilian: White plays 2.Nf3 and 3.d4",
+          "summary": "Black kicks the white knight at once and accepts a hole on d5 in return for active pieces.",
+          "moves": [
+            ["e4", ""],
+            ["c5", ""],
+            ["Nf3", ""],
+            ["Nc6", "Instead of 2...d6, Black develops a knight first. It also controls d4."],
+            ["d4", "White opens the center, as before."],
+            ["cxd4", "The same trade: a side pawn for a center pawn."],
+            ["Nxd4", "White takes back. This time two knights face each other across the center."],
+            ["Nf6", "Black attacks the e4-pawn."],
+            ["Nc3", "White defends it."],
+            ["e5", "The Sveshnikov. Black hits the knight on d4 and takes space. The price is that no black pawn can ever guard d5 again."],
+            ["Ndb5", "White's knight jumps in and threatens to land on d6 with check."],
+            ["d6", "Black covers d6 and stops the threat."],
+            ["Bg5", "White pins the f6-knight to the queen. That knight guards d5, the square White wants."],
+            ["a6", "Black asks the b5-knight to leave."],
+            ["Na3", "The only good retreat, and an awkward one: the knight is a long way from the action."],
+            ["b5", "Black gains space and plans ...b4, which would hit both white knights at once."]
+          ],
+          "explain": "White will put a piece on d5 and try to keep it there. Black gets space on the queenside, often the two bishops, and ...f5 as the freeing move. The a3-knight will need several moves to get back into the game."
+        },
+        {
+          "id": "taimanov",
+          "name": "The Taimanov: 2...e6 and 5...Qc7",
+          "group": "The Open Sicilian: White plays 2.Nf3 and 3.d4",
+          "summary": "A flexible setup. Black keeps the pawns back and leaves the f8-bishop free to come out to b4 or c5.",
+          "moves": [
+            ["e4", ""],
+            ["c5", ""],
+            ["Nf3", ""],
+            ["e6", "Black opens the way for the f8-bishop and guards the d5 square."],
+            ["d4", "White opens the center, as before."],
+            ["cxd4", "The familiar trade."],
+            ["Nxd4", "White takes back with the knight."],
+            ["Nc6", "Black develops and questions the knight on d4."],
+            ["Nc3", "White brings out the other knight."],
+            ["Qc7", "The queen takes the half-open c-file and watches e5, where White would like to push a pawn."],
+            ["Be3", "White supports the d4-knight."],
+            ["a6", "Black covers b5, so no white knight can jump in and bother the queen."]
+          ],
+          "explain": "Black will play ...Nf6 and often ...Bb4 to put pressure on e4, or ...b5 and ...Bb7. Because the d-pawn hasn't moved to d6, the f8-bishop can still reach b4 and c5."
+        },
+        {
+          "id": "alapin",
+          "name": "Against the Alapin: 2.c3",
+          "group": "When White avoids the Open Sicilian",
+          "summary": "White prepares d4 so a pawn can take back. Black strikes in the center before that happens.",
+          "moves": [
+            ["e4", ""],
+            ["c5", ""],
+            ["c3", "The Alapin. White wants d4 next and will take back with a pawn, keeping a full center."],
+            ["d5", "Black strikes at once. White's c3-pawn is sitting on the knight's best square, and that is why this works."],
+            ["exd5", "White takes."],
+            ["Qxd5", "Bringing the queen out early is normally a mistake, because a knight on c3 would chase it. Here a pawn is on c3, so the queen is comfortable."],
+            ["d4", "White gets the pawn to d4."],
+            ["Nf6", "Black develops."],
+            ["Nf3", "White develops too."],
+            ["e6", "Black opens the f8-bishop and prepares to castle."],
+            ["Bd3", "White aims the bishop at the kingside."],
+            ["Nc6", "Black develops and adds pressure on d4."]
+          ],
+          "explain": "Black develops quickly with ...Be7 and castles. If the pawns come off on d4 and White is left with a lone d-pawn, Black's plan is to block it and attack it."
+        },
+        {
+          "id": "smith-morra",
+          "name": "Against the Smith-Morra Gambit: 2.d4 and 3.c3",
+          "group": "When White avoids the Open Sicilian",
+          "summary": "White gives up a pawn to develop fast. Take it, then be careful.",
+          "moves": [
+            ["e4", ""],
+            ["c5", ""],
+            ["d4", "White opens the center straight away."],
+            ["cxd4", "Black takes."],
+            ["c3", "The Smith-Morra Gambit. White offers a pawn instead of taking back."],
+            ["dxc3", "Black accepts. The pawn is worth having if Black develops carefully."],
+            ["Nxc3", "White takes back and already has a knight out and open lines."],
+            ["Nc6", "Black starts to catch up."],
+            ["Nf3", "White keeps developing."],
+            ["e6", "This blunts the bishop that is about to come to c4."],
+            ["Bc4", "White aims at f7, but the e6-pawn stands in the way."],
+            ["Qc7", "The queen steps off the d-file, where a white rook will soon arrive, and lines up toward h2."],
+            ["O-O", "White castles."],
+            ["Nf6", "Black develops, and the knight is ready to jump to g4."]
+          ],
+          "explain": "Black is a pawn up, and White has quick development to show for it. This setup with ...Qc7 is the sharp choice; 6...a6 and 6...d6 are calmer. It also sets a trap: if White plays the natural 8.Qe2, Black answers 8...Ng4 with real threats. You'll see it in the challenges."
+        },
+        {
+          "id": "closed",
+          "name": "Against the Closed Sicilian: 2.Nc3 and 3.g3",
+          "group": "When White avoids the Open Sicilian",
+          "summary": "White keeps the center closed and builds slowly. Black copies the setup and controls d4.",
+          "moves": [
+            ["e4", ""],
+            ["c5", ""],
+            ["Nc3", "White develops a knight and doesn't hurry to play d4."],
+            ["Nc6", "Black develops and takes a firm grip on d4."],
+            ["g3", "White will put the bishop on g2."],
+            ["g6", "Black does the same on the other side."],
+            ["Bg2", "The bishop supports e4."],
+            ["Bg7", "Black's bishop covers d4, the square the whole opening is about."],
+            ["d3", "A solid pawn chain. White plans f4 and an attack on the kingside."],
+            ["d6", "Black opens the c8-bishop and keeps the center firm."]
+          ],
+          "explain": "The game is slow at first. White pushes pawns on the kingside, Black on the queenside with ...Rb8 and ...b5. A black knight on d4 is usually well placed."
+        }
+      ],
+      "challengeIntro": [
+        "Four positions that come straight out of the lines in this lesson, from easiest to hardest. You play Black each time.",
+        "If one feels too hard, go back and watch the line it comes from."
       ],
       "exercises": [
         {
-          "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
-          "objective": "Play the Sicilian Najdorf as Black, through 5...a6.",
-          "line": ["c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "f3d4", "g8f6", "b1c3", "a7a6"],
-          "hints": [
-            ["Fight for d4 from the side.", "The c-pawn, two squares."],
-            ["Control e5 and free your c8-bishop.", "d6."],
-            ["White offers a trade in the center.", "Take on d4 with the c-pawn."],
-            ["Develop with a threat.", "Nf6 attacks e4."],
-            ["The Najdorf move: guard b5.", "A small pawn move on the a-file."]
-          ],
+          "fen": "rnbqkb1r/pp2pppp/3p1n2/6B1/3NP3/8/PPP2PPP/RN1QKB1R b KQkq - 2 5",
+          "line": ["f6e4"],
+          "objective": "From the first four moves. White played 5.Bg5 instead of the usual 5.Nc3. What did White forget?",
+          "hints": [["What was 5.Nc3 supposed to defend?", "Black's knight on f6 attacks a pawn that nobody is guarding."]],
           "notes": {
-            "0": "1...c5 controls d4 without mirroring White.",
-            "1": "2...d6 covers e5 and opens the c8-bishop.",
-            "2": "3...cxd4: Black gives a wing pawn for White's central d-pawn.",
-            "3": "4...Nf6 develops and hits e4, so White has to defend it.",
-            "4": "5...a6, the Najdorf: no white piece can use b5, and ...e5 or ...b5 can follow."
+            "0": "5...Nxe4 wins a center pawn, and the knight attacks the bishop on g5 as well."
           },
           "wrong": {
-            "e7e5": "1...e5 is a sound answer, but it leads to the open games. This lesson is the Sicilian.",
-            "c7c6": "1...c6 is the Caro-Kann, which has its own lesson. The Sicilian pushes the c-pawn two squares.",
-            "b8c6": "Nc6 is a good Sicilian move too, but this lesson follows the Najdorf with ...d6.",
-            "e7e6": "...e6 leads to other Sicilian lines. This lesson follows the Najdorf.",
-            "g7g6": "...g6 is the Dragon, another famous Sicilian. This lesson follows the Najdorf: ...a6."
+            "d8a5": "5...Qa5+ gives check, but White can simply block. Something in the center is hanging."
           },
-          "wrongDefault": "That's legal, but it isn't the Najdorf main line. The hint shows the idea.",
-          "explain": "You've played 1.e4 c5 2.Nf3 d6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 a6, the Najdorf. Black has traded a wing pawn for a center pawn, has an open c-file for counterplay, and keeps flexible plans with ...e5, ...e6 or ...b5."
+          "explain": "4...Nf6 attacked e4, and 5.Nc3 is the move that defends it. After 5.Bg5 Nxe4 Black is simply a pawn up, and the bishop has to move again. The knight was free to go because the e7-pawn shields the queen."
+        },
+        {
+          "fen": "rnbqkbnr/pp1p1ppp/8/4N3/3pP3/8/PPP2PPP/RNBQKB1R b KQkq - 0 4",
+          "line": ["d8a5", "c2c3", "a5e5"],
+          "objective": "White opened with 2.d4 and 3.Nf3, and Black held the extra pawn with 3...e5. White has just taken on e5 with the knight. Win a piece.",
+          "hints": [["Look for a check that also attacks something else.", "One queen move checks the king and looks along the fifth rank."], ["White has dealt with the check. What else was the queen attacking?"]],
+          "notes": {
+            "0": "4...Qa5+ checks the king and attacks the knight along the fifth rank.",
+            "1": "5...Qxe5 wins the knight."
+          },
+          "wrong": {
+            "d7d6": "4...d6 attacks the knight, but White has time to check on b5 or move it. Is there a move that gives White no time?"
+          },
+          "explain": "One queen move makes two threats: check on e1 and an attack on the undefended knight on e5. White can only answer one of them. Look for ...Qa5+ in the Sicilian whenever a white piece stands undefended on the fifth rank."
+        },
+        {
+          "fen": "rnbqkb1r/1p3ppp/p2p1n2/4pN2/4P3/2N5/PPP1BPPP/R1BQK2R b KQkq - 1 7",
+          "line": ["d6d5", "c1g5", "d5d4"],
+          "objective": "From the Najdorf. Instead of 7.Nb3, White jumped forward with 7.Nf5. Find the pawn break Black dreams of, and follow it up.",
+          "hints": [["The knight on d4 is gone, and so is White's grip on the center.", "Which pawn would Black love to push one square further?"], ["Keep the pawn rolling: which white piece can it attack?"]],
+          "notes": {
+            "0": "7...d5! The freeing move. It hits e4 and opens the f8-bishop.",
+            "1": "8...d4 pushes on and attacks the c3-knight."
+          },
+          "wrong": {
+            "c8f5": "7...Bxf5 is playable, but it gives White the bishop pair. There's a stronger move in the center."
+          },
+          "explain": "...d5 is the move Black hopes for in almost every Sicilian, because it gets rid of the weak d-pawn. White usually stops it by keeping pieces aimed at d5. When White's knight wanders off to f5, the break works at once and Black has a comfortable game."
+        },
+        {
+          "fen": "r1b1kb1r/ppqp1ppp/2n1p3/8/2B1P1n1/2N2N1P/PP2QPP1/R1B2RK1 b kq - 0 9",
+          "line": ["c6d4", "f3d4", "c7h2"],
+          "mate": true,
+          "objective": "The Siberian Trap, from the Smith-Morra Gambit. White has just played 9.h3 to chase your knight. Ignore it and win.",
+          "hints": [["Your queen and g4-knight both aim at h2. Which white piece is guarding it?", "A knight jump can attack that defender and the queen on e2 together."], ["The knight has left f3. What is h2 guarded by now?"]],
+          "notes": {
+            "0": "9...Nd4! attacks the queen on e2 and the f3-knight, the only piece guarding h2 besides the king.",
+            "1": "10...Qh2# The g4-knight protects the queen, so the king can't take it."
+          },
+          "wrong": {
+            "c7h2": "Not yet: the f3-knight takes the queen. Deal with that knight first.",
+            "g4e5": "Retreating is safe, but it lets White off. You have something much better."
+          },
+          "explain": "If White takes the knight on d4, Qh2 is mate. If White takes the knight on g4 instead, Black plays 10...Nxe2+ and wins the queen. White has no good answer, and it all comes from the setup in the Smith-Morra line: queen on c7, knights on c6 and f6."
         }
       ]
     },
@@ -418,39 +736,69 @@
       "title": "The Caro-Kann Defence",
       "summary": "Answer 1.e4 with 1...c6: a solid center and a free light-squared bishop.",
       "body": [
-        "The Caro-Kann prepares ...d5 with ...c6, so that Black can challenge e4 and recapture with a pawn if needed. Unlike the French Defence, it keeps the road open for Black's light-squared bishop.",
-        "In the Classical line, Black trades on e4 and develops the bishop to f5 with tempo, then retreats it to g6 when attacked.",
-        "You're Black. White has played 1.e4; play Black's moves through to 5...Bg6."
+        "The Caro-Kann is a solid answer to 1.e4. Black plays ...c6 first and then ...d5, so if White takes on d5, Black can take back with a pawn.",
+        "Its main advantage over similar defences is the c8-bishop: it often gets out to f5 before ...e6 closes the diagonal. White has three main ways to meet it."
       ],
-      "exercises": [
+      "lines": [
         {
-          "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
-          "objective": "Play the Classical Caro-Kann as Black, through 5...Bg6.",
-          "line": ["c7c6", "d2d4", "d7d5", "b1c3", "d5e4", "c3e4", "c8f5", "e4g3", "f5g6"],
-          "hints": [
-            ["Prepare to challenge e4 with ...d5.", "The c-pawn, one square."],
-            ["Now challenge the center.", "d5, backed by the c6 pawn."],
-            ["White defends e4. Release the tension.", "Take on e4."],
-            ["Develop the light-squared bishop with tempo.", "Bf5 attacks the knight on e4."],
-            ["Your bishop is attacked. Keep it on the same diagonal.", "Retreat to g6."]
+          "id": "classical",
+          "name": "The Classical: 4...Bf5",
+          "summary": "Black trades in the center and brings the bishop out with a threat.",
+          "moves": [
+            ["e4", "White takes the center."],
+            ["c6", "The Caro-Kann. Black prepares ...d5 with a pawn behind it."],
+            ["d4", "White builds a full center."],
+            ["d5", "Black challenges it at once."],
+            ["Nc3", "White defends e4."],
+            ["dxe4", "Black takes, so White's center is down to one pawn."],
+            ["Nxe4", "White takes back with the knight."],
+            ["Bf5", "The bishop comes out with a threat against the knight."],
+            ["Ng3", "The knight steps away and attacks the bishop."],
+            ["Bg6", "The bishop drops back and stays on its good diagonal."],
+            ["h4", "White threatens h5, which would trap the bishop."],
+            ["h6", "Black gives the bishop an escape square on h7."]
           ],
-          "notes": {
-            "0": "1...c6 prepares ...d5, so Black can meet exd5 with ...cxd5.",
-            "1": "2...d5 challenges e4 at once.",
-            "2": "3...dxe4 trades off White's strong center pawn.",
-            "3": "4...Bf5 develops the bishop outside the pawn chain, attacking the knight.",
-            "4": "5...Bg6 keeps the bishop on its best diagonal. Black is solid, with ...Nd7, ...e6 and ...Ngf6 to come."
-          },
           "wrong": {
-            "c7c5": "1...c5 is the Sicilian. The Caro-Kann moves the c-pawn one square, to prepare ...d5.",
-            "e7e6": "...e6 is the French Defence. Its drawback is the bishop it shuts in on c8; the Caro-Kann avoids that.",
-            "d5d4": "...d4 gives up the fight for e4. Take on e4 instead.",
-            "g8f6": "...Nf6 is playable but sharp. The Classical line develops the c8-bishop first.",
-            "f5e4": "Trading your good bishop for the knight gives White the bishop pair. Retreat it.",
-            "e7e5": "1...e5 leads to the open games. This lesson is the Caro-Kann."
+            "1...c5": "1...c5 is the Sicilian, which has its own lesson. The Caro-Kann moves the c-pawn one square.",
+            "1...e6": "1...e6 is the French Defence. It also prepares ...d5, but it shuts in the c8-bishop."
           },
-          "wrongDefault": "That's legal, but it isn't the Classical Caro-Kann. The hint shows the idea.",
-          "explain": "You've played 1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Bf5 5.Ng3 Bg6. Black has no weaknesses, the light-squared bishop is outside the pawn chain, and the plan of ...e6, ...Nd7 and ...Ngf6 gives a very solid game."
+          "explain": "Black follows with ...Nd7, ...Ngf6 and ...e6. Every piece has a good square and there are no weak pawns. White has a bit more space."
+        },
+        {
+          "id": "advance",
+          "name": "The Advance: 3.e5",
+          "summary": "White takes space. Black gets the bishop out first, then attacks the pawn chain.",
+          "moves": [
+            ["e4", ""],
+            ["c6", ""],
+            ["d4", ""],
+            ["d5", ""],
+            ["e5", "White pushes past and takes space on the kingside."],
+            ["Bf5", "The bishop comes out before ...e6. This is why Black chose the Caro-Kann."],
+            ["Nf3", "White develops."],
+            ["e6", "Now the pawn can move, because the bishop is already outside."],
+            ["Be2", "White prepares to castle."],
+            ["c5", "Black attacks d4, the base of White's pawn chain. The c-pawn has used two moves, but it's worth it."]
+          ],
+          "explain": "Black keeps up the pressure on d4 with ...Nc6 and often ...Qb6. White has more space. Black has clear targets and no bad bishop."
+        },
+        {
+          "id": "exchange",
+          "name": "The Exchange: 3.exd5",
+          "summary": "White trades pawns and the position opens on the c-file. Simple development is enough.",
+          "moves": [
+            ["e4", ""],
+            ["c6", ""],
+            ["d4", ""],
+            ["d5", ""],
+            ["exd5", "White trades in the center."],
+            ["cxd5", "Black takes back with the c-pawn, as planned, and has the half-open c-file."],
+            ["Bd3", "The bishop takes the good diagonal and stops ...Bf5 for now."],
+            ["Nc6", "Black develops and attacks d4."],
+            ["c3", "White defends d4."],
+            ["Nf6", "Black develops the other knight."]
+          ],
+          "explain": "Black often plays ...Bg4 next, to bring the bishop out. In the middlegame Black can push ...b5 and ...b4 to weaken White's queenside pawns."
         }
       ]
     },
@@ -461,40 +809,75 @@
       "title": "The King's Indian Defence",
       "summary": "Answer 1.d4 with ...Nf6, ...g6 and ...Bg7, then strike with ...e5.",
       "body": [
-        "In the King's Indian, Black lets White build a big pawn center and attacks it later. Black fianchettoes the bishop on g7, castles quickly, and then hits the center with ...e5.",
-        "It's a fighting defence: the center usually locks, and each side attacks on the wing where its pawns point.",
-        "You're Black. White has played 1.d4; play Black's moves through to 6...e5."
+        "The King's Indian lets White build a big center on purpose. Black develops the knight and bishop, castles, and only then attacks the center with ...e5.",
+        "Black's first five moves hardly change, whatever White does: ...Nf6, ...g6, ...Bg7, ...d6 and castling. That makes it easy to start with."
       ],
-      "exercises": [
+      "lines": [
         {
-          "fen": "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1",
-          "objective": "Play the King's Indian as Black, through 6...e5.",
-          "line": ["g8f6", "c2c4", "g7g6", "b1c3", "f8g7", "e2e4", "d7d6", "g1f3", "e8g8", "f1e2", "e7e5"],
-          "hints": [
-            ["Develop a knight that watches e4.", "Nf6."],
-            ["Prepare the fianchetto.", "The g-pawn, one square."],
-            ["Put the bishop on the long diagonal.", "Bg7."],
-            ["Stop e5 and prepare your own ...e5.", "d6."],
-            ["Get your king safe.", "Castle kingside."],
-            ["Now strike at the center.", "...e5."]
+          "id": "classical",
+          "name": "The Classical: 5.Nf3 and 6.Be2",
+          "summary": "The main road. Black castles, then strikes with ...e5.",
+          "moves": [
+            ["d4", "White takes the center with the queen's pawn."],
+            ["Nf6", "Black stops e4 for a moment and develops."],
+            ["c4", "White takes more space."],
+            ["g6", "Black prepares to put the bishop on g7."],
+            ["Nc3", "White develops and gets ready for e4."],
+            ["Bg7", "The King's Indian bishop aims at d4."],
+            ["e4", "White has a huge center. Black allowed it on purpose."],
+            ["d6", "Black stops e5 and prepares the counterattack."],
+            ["Nf3", "White develops and supports d4."],
+            ["O-O", "King first, then the fight for the center."],
+            ["Be2", "White prepares to castle."],
+            ["e5", "The strike. The e5-pawn isn't really hanging: if White wins it, Black gets the e4-pawn back."],
+            ["O-O", "White castles and keeps the tension."],
+            ["Nc6", "Black adds more pressure on d4, so White has to decide what to do there."]
           ],
-          "notes": {
-            "0": "1...Nf6 develops and stops e4 for now.",
-            "1": "2...g6 prepares to put the bishop on g7.",
-            "2": "3...Bg7: the bishop eyes d4 and the whole long diagonal.",
-            "3": "4...d6 keeps White's e-pawn from advancing to e5 and prepares ...e5.",
-            "4": "5...O-O: king safe before the center opens.",
-            "5": "6...e5, the King's Indian strike at d4."
-          },
           "wrong": {
-            "d7d5": "...d5 is the Queen's Gambit or the Grünfeld. The King's Indian holds the d-pawn back.",
-            "e7e6": "...e6 leads to the Nimzo-Indian and Queen's Indian. This lesson is the King's Indian: ...g6.",
-            "c7c5": "...c5 is the Benoni family. This lesson builds the King's Indian setup first.",
-            "f6e4": "Jumping the knight into e4 achieves nothing here and costs time.",
-            "e7e5": "Not yet: White would take on e5 and you couldn't recapture with a pawn. Prepare it with ...d6 first."
+            "1...d5": "1...d5 is a good move, but it leads to openings like the Queen's Gambit. The King's Indian starts with the knight.",
+            "3...d5": "3...d5 is the Grünfeld, a different opening. Here, put the bishop on g7."
           },
-          "wrongDefault": "That's legal, but it isn't the King's Indian setup. The hint shows the idea.",
-          "explain": "You've played 1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 4.e4 d6 5.Nf3 O-O 6.Be2 e5. Black's king is safe, the bishop on g7 is powerful, and ...e5 challenges the center. After 7.O-O Nc6 8.d5 Ne7, Black attacks on the kingside with ...f5 while White attacks on the queenside."
+          "explain": "White usually plays 8.d5, which closes the center. Then each side attacks on its own wing: White on the queenside with c5, Black on the kingside with ...f5."
+        },
+        {
+          "id": "samisch",
+          "name": "The Sämisch: 5.f3",
+          "summary": "White makes e4 rock solid with f3. Black's plan stays the same.",
+          "moves": [
+            ["d4", ""],
+            ["Nf6", ""],
+            ["c4", ""],
+            ["g6", ""],
+            ["Nc3", ""],
+            ["Bg7", ""],
+            ["e4", ""],
+            ["d6", ""],
+            ["f3", "The Sämisch. White makes e4 rock solid, but takes the best square away from the g1-knight."],
+            ["O-O", "Black castles, as always."],
+            ["Be3", "White supports d4 and will often play Qd2 and castle queenside."],
+            ["e5", "The same strike in the center."]
+          ],
+          "explain": "If White closes the center with d5, Black plays ...Nh5 and ...f5. White may castle queenside and push the g- and h-pawns, so the game can become very sharp."
+        },
+        {
+          "id": "fianchetto",
+          "name": "The Fianchetto: g3 and Bg2",
+          "summary": "White puts a bishop on g2 and plays quietly. Black still gets ready for ...e5.",
+          "moves": [
+            ["d4", ""],
+            ["Nf6", ""],
+            ["c4", ""],
+            ["g6", ""],
+            ["Nf3", "White develops the kingside first."],
+            ["Bg7", "The same bishop."],
+            ["g3", "White copies the idea and prepares Bg2."],
+            ["O-O", "Black castles."],
+            ["Bg2", "White's bishop guards the king and watches the center."],
+            ["d6", "Black prepares ...e5."],
+            ["O-O", "White castles."],
+            ["Nbd7", "The knight supports ...e5. On c6 it could be hit by d5."]
+          ],
+          "explain": "Black plays ...e5 next. This is usually a calmer game than the other two lines, because White's king is very safe."
         }
       ]
     },

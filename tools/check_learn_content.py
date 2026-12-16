@@ -3,14 +3,18 @@
 Without an engine it checks what the page relies on: every FEN is a legal
 position, every solution line is legal move by move, "mate" lines end in
 checkmate, alternative answers are legal and only on the last move, hints,
-notes and wrong-move notes point at real moves, and ids are unique. The test
-suite runs exactly this (tests/test_learn_content.py).
+notes and wrong-move notes point at real moves, and ids are unique. Opening
+lines are written in SAN with a note per move: every move must be legal, every
+position explained somewhere in the lesson, and every line must end on the
+learner's move. The test suite runs exactly this (tests/test_learn_content.py).
 
 With --stockfish it also asks the engine whether the answers are right: each
 of your moves must be the engine's choice (or within --margin pawns of it, or
 an equally fast mate); in puzzles it must also be the only good move, so a
 player is never told a sound alternative is wrong; and the opponent's replies
-must be the engine's best defence (or within the margin).
+must be the engine's best defence (or within the margin). Opening lines are
+book, not engine choices, so there the learner's moves only have to stay within
+--book-margin pawns of the best move.
 
     python tools/check_learn_content.py
     python tools/check_learn_content.py --stockfish path/to/stockfish.exe
@@ -20,6 +24,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 
 import chess
@@ -102,6 +107,50 @@ def check_exercise(where: str, ex: dict, problems: list[str]) -> None:
         bad("missing explanation")
 
 
+def check_lines(les: dict, problems: list[str]) -> None:
+    """An opening lesson's lines: [[san, note], ...] from the starting position."""
+    lid, side = les.get("id"), les.get("side")
+    if side not in ("w", "b"):
+        problems.append(f"lesson {lid}: lines need a side (w or b)"); return
+    ids: set[str] = {"challenges"}       # the route name the challenges use
+    noted: set[str] = set()              # positions explained so far in this lesson
+    for ln in les["lines"]:
+        where = f"lesson {lid} line {ln.get('id')}"
+        if not ln.get("id") or ln["id"] in ids:
+            problems.append(f"{where}: missing, duplicate or reserved id")
+        ids.add(ln.get("id"))
+        for key in ("name", "summary", "moves", "explain"):
+            if not ln.get(key):
+                problems.append(f"{where}: missing {key}")
+        board, wrong = chess.Board(), dict(ln.get("wrong") or {})
+        for san, note in ln.get("moves") or []:
+            num = f"{board.fullmove_number}{'.' if board.turn else '...'}"
+            for key in [k for k in wrong if re.fullmatch(re.escape(num) + r"[^.]+", k)]:
+                try:
+                    if board.san(board.parse_san(key[len(num):])) == san:
+                        problems.append(f"{where}: wrong-move note for {key}, which is the line's move")
+                except ValueError:
+                    problems.append(f"{where}: wrong-move note for illegal move {key}")
+                del wrong[key]
+            try:
+                mv = board.parse_san(san)
+            except ValueError:
+                problems.append(f"{where}: illegal move {num}{san}"); break
+            if board.san(mv) != san:
+                problems.append(f"{where}: write {num}{san} as {board.san(mv)}")
+            board.push(mv)
+            pos = " ".join(m.uci() for m in board.move_stack)
+            if note.strip():
+                noted.add(pos)
+            elif pos not in noted:
+                problems.append(f"{where}: {num}{san} has no note, here or in an earlier line")
+        else:
+            if board.turn == (side == "w"):
+                problems.append(f"{where}: must end with your move")
+        for key in wrong:
+            problems.append(f"{where}: wrong-move note {key} points at no position in the line")
+
+
 def check_rules() -> list[str]:
     problems: list[str] = []
     L = load("lessons.json")
@@ -116,9 +165,13 @@ def check_rules() -> list[str]:
         ids.add(lid)
         if les.get("level") not in LESSON_LEVELS:
             problems.append(f"lesson {lid}: bad level {les.get('level')}")
-        for key in ("title", "summary", "body", "exercises"):
+        for key in ("title", "summary", "body", "lines" if les.get("level") == "openings" else "exercises"):
             if not les.get(key):
                 problems.append(f"lesson {lid}: missing {key}")
+        if les.get("lines"):
+            check_lines(les, problems)
+            if les.get("exercises") and not les.get("challengeIntro"):
+                problems.append(f"lesson {lid}: challenges need a challengeIntro")
         for i, ex in enumerate(les.get("exercises") or []):
             if not (ex.get("objective") or "").strip():
                 problems.append(f"lesson {lid} ex {i}: missing objective")
@@ -156,7 +209,7 @@ def _cp(score) -> float:
     return s.score() / 100
 
 
-def check_engine(path: str, depth: int, margin: float, unique_gap: float) -> list[str]:
+def check_engine(path: str, depth: int, margin: float, unique_gap: float, book_margin: float) -> list[str]:
     import chess.engine
 
     notes: list[str] = []
@@ -204,10 +257,19 @@ def check_engine(path: str, depth: int, margin: float, unique_gap: float) -> lis
             board.push(mv)
 
     for les in load("lessons.json")["lessons"]:
-        for i, ex in enumerate(les["exercises"]):
-            if les["level"] == "openings":
-                continue  # book lines: checked for legality, not for engine-best moves
+        for i, ex in enumerate(les.get("exercises") or []):
             run(f"lesson {les['id']} ex {i}", ex, strict=False)
+        for ln in les.get("lines") or []:
+            board = chess.Board()
+            for san, _ in ln["moves"]:
+                mv = board.parse_san(san)
+                if board.turn == (les["side"] == "w"):
+                    best = eng.analyse(board, chess.engine.Limit(depth=depth))
+                    mine = eng.analyse(board, chess.engine.Limit(depth=depth), root_moves=[mv])
+                    if _cp(best["score"]) - _cp(mine["score"]) > book_margin:
+                        notes.append(f"lesson {les['id']} line {ln['id']}: {san} is {_cp(mine['score']):+.2f}, engine "
+                                     f"prefers {board.san(best['pv'][0])} {_cp(best['score']):+.2f}")
+                board.push(mv)
     for pz in load("puzzles.json")["puzzles"]:
         run(f"puzzle {pz['id']}", pz, strict=True)
     eng.quit()
@@ -220,16 +282,18 @@ def main() -> int:
     ap.add_argument("--depth", type=int, default=20)
     ap.add_argument("--margin", type=float, default=0.6, help="pawns an answer may trail the engine's best")
     ap.add_argument("--unique-gap", type=float, default=1.5, help="pawns a puzzle answer must beat every other move by")
+    ap.add_argument("--book-margin", type=float, default=0.8, help="pawns an opening move may trail the engine's best")
     args = ap.parse_args()
     problems = check_rules()
     for p in problems:
         print("RULES:", p)
     # The engine pass assumes legal lines, so it only runs once the rules pass.
-    notes = check_engine(args.stockfish, args.depth, args.margin, args.unique_gap) if args.stockfish and not problems else []
+    notes = check_engine(args.stockfish, args.depth, args.margin, args.unique_gap, args.book_margin) if args.stockfish and not problems else []
     for n in notes:
         print("ENGINE:", n)
     L, P = load("lessons.json"), load("puzzles.json")
-    print(f"{len(L['lessons'])} lessons, {sum(len(l['exercises']) for l in L['lessons'])} exercises, "
+    print(f"{len(L['lessons'])} lessons, {sum(len(l.get('lines') or []) for l in L['lessons'])} opening lines, "
+          f"{sum(len(l.get('exercises') or []) for l in L['lessons'])} exercises, "
           f"{len(P['puzzles'])} puzzles: {len(problems)} rule problems, {len(notes)} engine notes")
     return 1 if problems or notes else 0
 

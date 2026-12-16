@@ -75,8 +75,11 @@ knowledge is on by default at play time: the network's search blends in a materi
 (`material_weight = 0.30`). Set it to `0.0` for pure AlphaZero.
 
 The site also teaches the game. The **[Learn tab](https://rlchess.xyz/#learn)** has 28
-interactive lessons (beginner, intermediate and advanced ideas, plus six openings played
-move by move as White and as Black), open in any order and searchable, and the
+interactive lessons (beginner, intermediate and advanced ideas, plus six openings as White
+and as Black), open in any order and searchable. Each opening is split into its main
+variations, 23 lines in all: you watch a line with every move explained, play it along with
+arrows, then play it from memory. The Sicilian has eight lines and ends with challenge
+positions. The
 **[Puzzles tab](https://rlchess.xyz/#puzzles)** has 68 original puzzles, all on the same
 board as Play. Every move you make is checked, with hints, feedback on wrong moves, and opponent
 replies in multi-move solutions. Progress stays in your browser. The content lives in
@@ -363,7 +366,7 @@ The same suite runs automatically on every push via GitHub Actions (see the
 `tests` badge above).
 
 The suite also checks that every lesson and puzzle on the Learn tab is legal chess:
-each FEN is a valid position and each solution line is legal move by move. To also check
+each FEN is a valid position, and each solution and opening line is legal move by move. To also check
 that every answer is the engine's choice and that each puzzle has only one good move, run
 the checker with a Stockfish binary:
 
