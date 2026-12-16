@@ -303,6 +303,25 @@ def cp_to_win_probability(cp: float) -> float:
     return (cp_to_value(cp) + 1.0) / 2.0
 
 
+def mate_in(cp: float) -> Optional[int]:
+    """Moves to mate encoded in a search score, or None if it is not a mate score.
+
+    Positive: the side to move mates in that many of its own moves; negative: it
+    is mated. A mate is scored ``_MATE - ply`` (ply counted from the root), so a
+    root move that mates at once scores ``_MATE - 1``.
+    """
+    if abs(cp) < _MATE - 100_000:
+        return None
+    plies = int(_MATE - abs(cp))
+    moves = (plies + 1) // 2
+    return moves if cp > 0 else -moves
+
+
+def _score_fields(cp: float) -> Dict:
+    """Centipawns (clamped, for display) and mate distance for one score."""
+    return {"cp": int(round(max(-10_000.0, min(10_000.0, cp)))), "mate": mate_in(cp)}
+
+
 def analyze(board: chess.Board, depth: int = 4, top_n: int = 3) -> Dict:
     """Search a position and return a JSON-friendly analysis dict.
 
@@ -329,6 +348,7 @@ def analyze(board: chess.Board, depth: int = 4, top_n: int = 3) -> Dict:
             "uci": mv.uci(),
             "value": cp_to_value(cp),
             "win_probability": cp_to_win_probability(cp),
+            **_score_fields(cp),
         }
         for mv, cp in top
     ]
@@ -347,6 +367,7 @@ def analyze(board: chess.Board, depth: int = 4, top_n: int = 3) -> Dict:
         "value": cp_to_value(best_cp),
         "win_probability": cp_to_win_probability(best_cp),
         "white_win_probability": cp_to_win_probability(white_cp),
+        **_score_fields(best_cp),
         "suggestions": suggestions,
         "move": {
             "uci": best_move.uci(),

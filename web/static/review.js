@@ -1,0 +1,714 @@
+// =============================================================================
+// static/review.js: Game Review
+//
+// Paste a game (a PGN, or just the moves: "1. e4 e5 2. Nf3", "e4 e5 Nf3", or
+// UCI "e2e4 e7e5"), or send the game you just played from the Play tab, and
+// every move is graded the way chess.com's Game Review grades it.
+//
+// How a move is graded
+//   For each position in the game the classical alpha-beta engine on the
+//   server (/analyze) scores EVERY legal move with a full window, so each
+//   score is exact. A move's win probability is the engine's, from the mover's
+//   side. The "loss" of a move is the best move's win probability minus the
+//   played move's. Thresholds on that loss give the familiar labels:
+//
+//     best        the engine's top move (or tied with it)
+//     excellent   loss < 0.02        inaccuracy  loss < 0.12
+//     good        loss < 0.05        mistake     loss < 0.25
+//                                    blunder     loss >= 0.25
+//
+//   The 0.05/0.12/0.25 cut-offs are the ones "Rate my moves" on the Play tab
+//   already uses, so the two features agree. On top of those:
+//
+//     book        follows a known opening line (the openings the site names
+//                 and the 23 lines taught on the Learn tab)
+//     forced      the only legal move
+//     great       the top move, and every other move is at least 0.15 worse:
+//                 the only move that holds (recaptures, mates in one and
+//                 punishing an opponent's error don't count)
+//     brilliant   a top (or near-top) move that gives up material the
+//                 opponent can take, unless other moves won easily too
+//     miss        the opponent had just made a mistake or blunder, and this
+//                 inaccuracy or mistake let the chance go
+//
+//   Accuracy per player uses the Lichess formula on the same win
+//   probabilities, averaged half arithmetic, half harmonic (so one blunder
+//   costs more than several small slips).
+//
+// If the server can't be reached, positions are searched in the browser with
+// the Play tab's material search instead (shallower, so the labels are rougher)
+// and the page says so.
+//
+// The pure core (labels, accuracy, eval text) needs neither the DOM nor
+// chess.js, so tests/review_core.test.js runs it under Node.
+// =============================================================================
+(function (root) {
+  'use strict';
+
+  // ---------------------------------------------------------------------------
+  // Pure core
+  // ---------------------------------------------------------------------------
+  const LABELS = {
+    brilliant:  { name: 'Brilliant',  nag: '!!', icon: '!!' },
+    great:      { name: 'Great move', nag: '!',  icon: '!' },
+    best:       { name: 'Best move',  nag: '',   icon: '\u2605' },
+    excellent:  { name: 'Excellent',  nag: '',   icon: '\u2713' },
+    good:       { name: 'Good',       nag: '',   icon: '\u2713' },
+    book:       { name: 'Book',       nag: '',   icon: 'B' },
+    forced:     { name: 'Forced',     nag: '',   icon: '\u2192' },
+    inaccuracy: { name: 'Inaccuracy', nag: '?!', icon: '?!' },
+    mistake:    { name: 'Mistake',    nag: '?',  icon: '?' },
+    miss:       { name: 'Miss',       nag: '?',  icon: '\u2715' },
+    blunder:    { name: 'Blunder',    nag: '??', icon: '??' },
+  };
+  // Order of the rows in the summary table (forced moves aren't counted, as on chess.com).
+  const SUMMARY_ORDER = ['brilliant', 'great', 'best', 'excellent', 'good', 'book', 'inaccuracy', 'mistake', 'miss', 'blunder'];
+  const T = { excellent: 0.02, good: 0.05, inaccuracy: 0.12, mistake: 0.25, onlyMove: 0.15 };
+  const ERRORS = ['inaccuracy', 'mistake', 'miss', 'blunder'];
+
+  // m: { legal, bestWp, playedWp, secondWp, isBest, book, isRecapture,
+  //      givesMate, sacrifice, prevLabel }   (win probabilities 0..1, mover's side)
+  function classify(m) {
+    if (m.book) return 'book';
+    if (m.legal === 1) return 'forced';
+    const loss = Math.max(0, m.bestWp - m.playedWp);
+    const isBest = m.isBest || loss <= 1e-9;
+    const punishing = m.prevLabel === 'mistake' || m.prevLabel === 'blunder';
+    // A sacrifice is brilliant unless the mover had easy wins elsewhere anyway.
+    if (m.sacrifice && loss < T.excellent && m.playedWp >= 0.5 && !(m.secondWp != null && m.secondWp >= 0.97) && !m.isRecapture) return 'brilliant';
+    if (isBest && m.secondWp != null && m.bestWp - m.secondWp >= T.onlyMove && m.bestWp >= 0.3 &&
+        !m.isRecapture && !m.givesMate && !punishing) return 'great';
+    if (isBest) return 'best';
+    let label;
+    if (loss < T.excellent) label = 'excellent';
+    else if (loss < T.good) label = 'good';
+    else if (loss < T.inaccuracy) label = 'inaccuracy';
+    else if (loss < T.mistake) label = 'mistake';
+    else label = 'blunder';
+    if (punishing && (label === 'inaccuracy' || label === 'mistake') && m.bestWp >= 0.6) label = 'miss';
+    return label;
+  }
+
+  // Lichess's per-move accuracy from win% (0..100, mover's side) before and after.
+  function moveAccuracy(before, after) {
+    const d = Math.max(0, before - after);
+    const a = 103.1668100711649 * Math.exp(-0.04354415386753951 * d) - 3.166924740191411;
+    return Math.max(0, Math.min(100, a));
+  }
+  // Half arithmetic, half harmonic mean, so a single blunder weighs more.
+  function gameAccuracy(list) {
+    if (!list.length) return null;
+    const mean = list.reduce((s, x) => s + x, 0) / list.length;
+    const harm = list.length / list.reduce((s, x) => s + 1 / Math.max(x, 1), 0);
+    return (mean + harm) / 2;
+  }
+
+  // An evaluation as text from White's side: "+1.3", "-0.4", "M3", "-M2".
+  function fmtEval(cp, mate) {
+    if (mate != null && mate !== 0) return (mate > 0 ? 'M' : '\u2212M') + Math.abs(mate);
+    if (cp == null) return '';
+    if (Math.abs(cp) >= 9000) return cp > 0 ? 'M' : '\u2212M';
+    const p = cp / 100;
+    return (p > 0 ? '+' : p < 0 ? '\u2212' : '') + Math.abs(p).toFixed(1);
+  }
+  const cpToWp = cp => (Math.tanh(cp / 400) + 1) / 2;   // the server's own mapping (search.cp_to_win_probability)
+
+  const Core = { LABELS, SUMMARY_ORDER, T, classify, moveAccuracy, gameAccuracy, fmtEval, cpToWp };
+  root.ReviewCore = Core;
+  if (typeof module !== 'undefined' && module.exports) module.exports = Core;
+  if (typeof document === 'undefined') return;
+
+  // ---------------------------------------------------------------------------
+  // Everything below runs in the page.
+  // ---------------------------------------------------------------------------
+  const $ = id => document.getElementById(id);
+  const section = $('review');
+  if (!section) return;
+
+  const FILES = 'abcdefgh';
+  const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  const PIECE_NAME = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
+  const PIECE_VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const apiBase = () => (typeof API_BASE !== 'undefined' ? API_BASE : '');   // set by index.html
+  // Morphy's "Opera Game" (Paris, 1858): a short game with a famous finish.
+  const SAMPLE = `[Event "Paris"]
+[Date "1858.??.??"]
+[White "Paul Morphy"]
+[Black "Duke Karl / Count Isouard"]
+[Result "1-0"]
+
+1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7
+8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7
+14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0`;
+
+  // ------------------------------- parsing -------------------------------
+  class ParseError extends Error {}
+  const FEN_RE = /^\s*((?:[pnbrqkPNBRQK1-8]+\/){7}[pnbrqkPNBRQK1-8]+\s+[wb]\s+(?:-|[KQkq]{1,4})\s+(?:-|[a-h][36])(?:\s+\d+\s+\d+)?)/;
+
+  function parseGame(text) {
+    const headers = {};
+    text = String(text || '').replace(/\r/g, '');
+    text.replace(/\[\s*(\w+)\s+"((?:[^"\\]|\\.)*)"\s*\]/g, (_, k, v) => { headers[k] = v.replace(/\\(.)/g, '$1'); return ''; });
+    let body = text.replace(/\[[^\]]*\]/g, ' ');
+    let startFen = headers.FEN || null;
+    if (!startFen) {                                   // a FEN pasted in front of the moves
+      const m = body.match(FEN_RE);
+      if (m) { startFen = m[1].trim(); body = body.slice(m[0].length); }
+    }
+    if (startFen && startFen.split(/\s+/).length === 4) startFen += ' 0 1';
+    body = body.replace(/\{[^}]*\}/g, ' ').replace(/;[^\n]*/g, ' ');
+    let prev;
+    do { prev = body; body = body.replace(/\([^()]*\)/g, ' '); } while (body !== prev);   // variations, nested
+    body = body.replace(/\$\d+/g, ' ').replace(/(\d+)\.(\.\.)?/g, ' ').replace(/\u2026/g, ' ');
+
+    const g = new Chess();
+    if (startFen) {
+      const v = g.validate_fen(startFen);
+      if (!v.valid) throw new ParseError('The starting position (FEN) isn\'t valid: ' + v.error);
+      g.load(startFen);
+    }
+    const plies = [];
+    for (let tok of body.split(/\s+/)) {
+      if (!tok || /^(1-0|0-1|1\/2-1\/2|\u00bd-\u00bd|\*)$/.test(tok)) continue;
+      tok = tok.replace(/[!?]+$/, '').replace(/^0-0-0/, 'O-O-O').replace(/^0-0/, 'O-O')
+               .replace(/\u00d7/g, 'x').replace(/[\u2013\u2014]/g, '-');
+      if (!tok || tok === '..' || tok === '.') continue;
+      const fenBefore = g.fen();
+      const mv = g.move(tok, { sloppy: true });
+      if (!mv) {
+        const moveNo = Number(fenBefore.split(' ')[5]) || 1;
+        throw new ParseError(`Couldn't play "${tok}" as ${g.turn() === 'w' ? 'White' : 'Black'}'s move ${moveNo}` +
+          (plies.length ? ` (after ${plies[plies.length - 1].san}).` : '.') + ' Check the spelling, or that the moves before it are right.');
+      }
+      plies.push({ san: mv.san, uci: mv.from + mv.to + (mv.promotion || ''), from: mv.from, to: mv.to,
+        piece: mv.piece, captured: mv.captured || null, promotion: mv.promotion || null, color: mv.color,
+        flags: mv.flags, fenBefore, fenAfter: g.fen() });
+      if (plies.length > 600) throw new ParseError('That game is over 300 moves long; review a shorter one.');
+    }
+    if (!plies.length) throw new ParseError('No moves found. Paste a PGN, or moves like: 1. e4 e5 2. Nf3 Nc6');
+    let ending = null;
+    if (g.in_checkmate()) ending = { result: g.turn() === 'w' ? '0-1' : '1-0', text: (g.turn() === 'w' ? 'Black' : 'White') + ' wins by checkmate' };
+    else if (g.in_stalemate()) ending = { result: '1/2-1/2', text: 'Draw by stalemate' };
+    else if (g.insufficient_material()) ending = { result: '1/2-1/2', text: 'Draw by insufficient material' };
+    return { headers, startFen: startFen || START, standardStart: !startFen || startFen.split(' ')[0] === START.split(' ')[0], plies, ending };
+  }
+
+  // ------------------------------- opening book -------------------------------
+  let bookPromise = null;
+  function loadBook() {
+    if (bookPromise) return bookPromise;
+    const set = new Set();
+    const addLine = sans => { for (let i = 1; i <= sans.length; i++) set.add(sans.slice(0, i).join(' ')); };
+    if (typeof OPENINGS !== 'undefined') Object.keys(OPENINGS).forEach(k => addLine(k.split(' ')));
+    bookPromise = fetch('static/learn/lessons.json').then(r => r.ok ? r.json() : null).then(d => {
+      ((d && d.lessons) || []).forEach(l => (l.lines || []).forEach(line => addLine(line.moves.map(m => m[0]))));
+      return set;
+    }).catch(() => set);
+    return bookPromise;
+  }
+
+  // ------------------------------- engine -------------------------------
+  const cache = new Map();          // depth|fen -> analysis
+  let useLocal = false;             // set once the server fails; the rest of the game is searched here
+
+  async function serverAnalyse(fen, depth, signal) {
+    const r = await fetch(apiBase() + '/analyze', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, signal,
+      body: JSON.stringify({ fen, top_n: 256, depth }),
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    if (d.game_over) return { gameOver: true, ranked: [] };
+    return { gameOver: false, ranked: (d.suggestions || []).map(s => ({
+      uci: s.uci, san: s.san, wp: s.win_probability,
+      cp: s.cp != null ? s.cp : Math.round(400 * Math.atanh(Math.max(-0.999, Math.min(0.999, s.value)))),
+      mate: s.mate != null ? s.mate : null })) };
+  }
+
+  // The Play tab's material search (hbSearch and friends, defined in index.html).
+  function localAnalyse(fen, depth) {
+    if (typeof hbSearch !== 'function') throw new Error('in-browser search unavailable');
+    const g = new Chess(fen), ranked = [];
+    if (g.game_over()) return { gameOver: true, ranked };
+    for (const m of g.moves({ verbose: true })) {
+      g.move({ from: m.from, to: m.to, promotion: m.promotion });
+      let sc, mate = null;
+      if (g.in_checkmate()) { sc = HB_MATE; mate = 1; }
+      else { const t = hbTerminal(g); sc = t !== null ? -t : -hbSearch(g, depth - 1, -HB_INF, HB_INF); }
+      g.undo();
+      const cp = Math.max(-10000, Math.min(10000, sc));
+      ranked.push({ uci: m.from + m.to + (m.promotion || ''), san: m.san, cp, mate, wp: Math.abs(sc) >= HB_MATE / 2 ? (sc > 0 ? 1 : 0) : cpToWp(sc) });
+    }
+    ranked.sort((a, b) => b.cp - a.cp);
+    return { gameOver: false, ranked };
+  }
+
+  async function analyse(fen, depth, signal) {
+    const key = (useLocal ? 'L' : 'S') + depth + '|' + fen;
+    if (cache.has(key)) return cache.get(key);
+    let out;
+    if (!useLocal) {
+      try { out = await serverAnalyse(fen, depth, signal); }
+      catch (e) {
+        if (signal && signal.aborted) throw e;
+        try { out = await serverAnalyse(fen, depth, signal); }        // one retry: a cold start can time out
+        catch (e2) { if (signal && signal.aborted) throw e2; useLocal = true; }
+      }
+    }
+    if (useLocal) {
+      await new Promise(r => setTimeout(r, 0));                        // let the progress bar paint
+      out = localAnalyse(fen, Math.min(depth, 2));
+    }
+    cache.set((useLocal ? 'L' : 'S') + depth + '|' + fen, out);
+    return out;
+  }
+
+  // ------------------------------- grading -------------------------------
+  // Does the move leave the piece it moved where the opponent can win material?
+  function isSacrifice(p) {
+    if (p.piece === 'p' || p.piece === 'k') return false;
+    const g = new Chess(p.fenBefore);
+    const mv = g.move({ from: p.from, to: p.to, promotion: p.promotion || undefined });
+    if (!mv) return false;
+    const val = PIECE_VAL[mv.promotion || mv.piece], gained = mv.captured ? PIECE_VAL[mv.captured] : 0;
+    if (val - gained < 2) return false;
+    const takers = g.moves({ verbose: true }).filter(m => m.to === mv.to && m.captured);
+    if (!takers.length) return false;
+    takers.sort((a, b) => PIECE_VAL[a.piece] - PIECE_VAL[b.piece]);
+    const t = takers[0];
+    g.move({ from: t.from, to: t.to, promotion: t.promotion });
+    const recapture = t.piece !== 'k' && g.moves({ verbose: true }).some(m => m.to === mv.to && m.captured);
+    return gained - val + (recapture ? PIECE_VAL[t.piece] : 0) <= -2;
+  }
+
+  // A move as played from a FEN, for its SAN and what it captures.
+  function playUci(fen, uci) {
+    const g = new Chess(fen);
+    return g.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || undefined });
+  }
+
+  // Hindsight on forced mates. A depth-3 search can miss a mate four or five
+  // plies away that the game itself then shows. Walking backwards from the end:
+  //   - a move after which the opponent has a forced mate is scored as lost;
+  //   - a move answered by the opponent's best (or only) reply, after which the
+  //     mover has a forced mate, is scored as winning, with that mate distance.
+  // Only mates are carried back: they are exact, so this can't mix the odd/even
+  // swing of ordinary scores at different depths into the grades.
+  function mateHindsight(game, analyses) {
+    const n = game.plies.length, adj = new Array(n).fill(null);
+    const top = k => { const A = analyses[k]; return A && !A.gameOver && A.ranked.length ? A.ranked[0] : null; };
+    const playedAt = k => { const A = analyses[k]; return A && A.ranked ? A.ranked.find(r => r.uci === game.plies[k].uci) : null; };
+    const mateFor = k => {                       // fastest known mate for the side to move at position k
+      const c = [], t = top(k);
+      if (t && t.mate > 0) c.push(t.mate);
+      if (k < n && adj[k] && adj[k].mate > 0) c.push(adj[k].mate);
+      return c.length ? Math.min(...c) : null;
+    };
+    for (let i = n - 1; i >= 0; i--) {
+      const played = playedAt(i);
+      if (!played || played.mate > 0) continue;
+      const theirs = top(i + 1);
+      if (theirs && theirs.mate > 0) { adj[i] = { wp: 0, cp: -10000, mate: -theirs.mate }; continue; }
+      if (i + 1 >= n) continue;
+      const reply = playedAt(i + 1), replyBest = top(i + 1);
+      const replyOk = reply && replyBest && (analyses[i + 1].ranked.length === 1 || reply.wp >= replyBest.wp - T.excellent);
+      const ours = replyOk ? mateFor(i + 2) : null;
+      if (ours) adj[i] = { wp: 1, cp: 10000, mate: ours + 1 };
+    }
+    return adj;
+  }
+
+  function buildReview(game, analyses, book, names) {
+    const moves = [];
+    const adj = mateHindsight(game, analyses);
+    let inBook = game.standardStart;
+    game.plies.forEach((p, i) => {
+      const A = analyses[i];
+      const mover = p.color === 'w' ? names.w : names.b, opp = p.color === 'w' ? names.b : names.w;
+      const key = game.plies.slice(0, i + 1).map(x => x.san).join(' ');
+      inBook = inBook && book.has(key);
+      const out = { ply: i, p, mover, opp, label: null, best: null, played: null, accuracy: null };
+      moves.push(out);
+      if (!A || A.gameOver || !A.ranked.length) return;
+      const best = A.ranked[0], alt = A.ranked.find(r => r.uci !== p.uci) || null;   // best move other than the one played
+      const raw = A.ranked.find(r => r.uci === p.uci);
+      if (!raw) return;
+      const played = adj[i] ? Object.assign({}, raw, adj[i]) : raw;
+      out.hindsight = !!adj[i];
+      const prev = moves[i - 1];
+      const isRecapture = !!(i > 0 && game.plies[i - 1].captured && p.to === game.plies[i - 1].to && p.captured);
+      out.best = best; out.played = played;
+      const bestWp = Math.max(best.wp, played.wp);
+      out.label = classify({
+        legal: A.ranked.length, bestWp, playedWp: played.wp, secondWp: alt ? alt.wp : null,
+        isBest: played.uci === best.uci, book: inBook, isRecapture, givesMate: /#$/.test(p.san),
+        sacrifice: isSacrifice(p), prevLabel: prev ? prev.label : null,
+      });
+      out.accuracy = out.label === 'book' || out.label === 'forced' ? 100 : moveAccuracy(bestWp * 100, played.wp * 100);
+    });
+    // The opponent's best reply to each move, read from the next position's analysis.
+    moves.forEach((m, i) => {
+      const A = analyses[i + 1];
+      if (!A || A.gameOver || !A.ranked.length) return;
+      const r = A.ranked[0], mv = playUci(m.p.fenAfter, r.uci);
+      m.reply = { san: r.san, mate: r.mate, wp: r.wp, captured: mv ? mv.captured : null };
+    });
+    moves.forEach(m => { m.text = explain(m, game); });
+
+    // Evaluations after each ply, from White's side (index 0 = the start).
+    const evals = [];
+    const first = analyses[0] && analyses[0].ranked && analyses[0].ranked[0];
+    const flip = (x, color) => color === 'w' ? x : (x == null ? null : -x);
+    evals.push(first ? { wp: game.plies[0].color === 'w' ? first.wp : 1 - first.wp,
+      cp: flip(first.cp, game.plies[0].color), mate: flip(first.mate, game.plies[0].color) } : { wp: 0.5, cp: 0, mate: null });
+    moves.forEach(m => {
+      const prev = evals[evals.length - 1];
+      if (!m.played) { evals.push(prev); return; }
+      const c = m.p.color;
+      evals.push({ wp: c === 'w' ? m.played.wp : 1 - m.played.wp, cp: flip(m.played.cp, c), mate: flip(m.played.mate, c) });
+    });
+    if (game.ending) {
+      const last = evals[evals.length - 1];
+      last.final = game.ending.result;
+      if (game.ending.result === '1/2-1/2') { last.wp = 0.5; last.cp = 0; last.mate = null; }
+      else last.wp = game.ending.result === '1-0' ? 1 : 0;
+    }
+
+    const summary = {};
+    ['w', 'b'].forEach(c => {
+      const mine = moves.filter(m => m.p.color === c && m.label);
+      const counts = {};
+      SUMMARY_ORDER.forEach(k => { counts[k] = mine.filter(m => m.label === k).length; });
+      summary[c] = { counts, accuracy: gameAccuracy(mine.map(m => m.accuracy)) };
+    });
+    return { moves, evals, summary };
+  }
+
+  // One or two plain sentences on why the move got its label.
+  function explain(m) {
+    const L = m.label, san = `<strong>${esc(m.p.san)}</strong>`;
+    if (!L) return 'This position wasn\u2019t graded.';
+    const bestSan = m.best ? `<strong>${esc(m.best.san)}</strong>` : '';
+    const bestWins = () => {
+      if (!m.best) return '';
+      if (m.best.mate > 0) return ` ${bestSan} forced mate in ${m.best.mate}.`;
+      const mv = playUci(m.p.fenBefore, m.best.uci);
+      if (mv && mv.captured) return ` ${bestSan} was stronger: it takes the ${PIECE_NAME[mv.captured]}.`;
+      return ` Best was ${bestSan}.`;
+    };
+    const whatItAllows = () => {
+      const r = m.reply;
+      if (!r) return '';
+      if (r.mate > 0) return ` It lets ${esc(m.opp)} force mate in ${r.mate}, starting with <strong>${esc(r.san)}</strong>.`;
+      if (r.captured && PIECE_VAL[r.captured] >= 3) return ` It lets ${esc(m.opp)} win the ${PIECE_NAME[r.captured]} with <strong>${esc(r.san)}</strong>.`;
+      if (r.wp >= 0.85) return ` After <strong>${esc(r.san)}</strong>, ${esc(m.opp)} is winning.`;
+      if (r.captured) return ` ${esc(m.opp)} can answer <strong>${esc(r.san)}</strong>, picking up a pawn.`;
+      return ` ${esc(m.opp)}\u2019s best answer is <strong>${esc(r.san)}</strong>.`;
+    };
+    switch (L) {
+      case 'book': return `${san} is a known opening move.`;
+      case 'forced': return `${san} was the only legal move.`;
+      case 'brilliant': return `${san} gives up material on purpose, and it works` +
+        (m.played && m.played.mate > 0 ? `: it forces mate in ${m.played.mate}.` : ': the engine still rates it the best move.');
+      case 'great': return m.played && m.played.mate > 0
+        ? `${san} is the only move that forces mate (in ${m.played.mate}).`
+        : `${san} is the only move that holds the position. Every other move gives a lot away.`;
+      case 'best':
+        if (/#$/.test(m.p.san)) return `${san} is checkmate.`;
+        if (m.played && m.played.mate > 0) return `${san} starts a forced mate in ${m.played.mate}.`;
+        return `${san} is the engine\u2019s top choice.`;
+      case 'excellent': return `${san} is nearly as good as the best move.${bestWins()}`;
+      case 'good': return `${san} is a reasonable move, a little behind the best.${bestWins()}`;
+      case 'inaccuracy': return `${san} is an inaccuracy.${whatItAllows()}${bestWins()}`;
+      case 'mistake': return `${san} is a mistake.${whatItAllows()}${bestWins()}`;
+      case 'miss': return `${esc(m.opp)}\u2019s last move was an error, and ${san} lets the chance go.${bestWins()}`;
+      case 'blunder': return `${san} is a blunder.${whatItAllows()}${bestWins()}`;
+    }
+    return '';
+  }
+
+  // ------------------------------- state -------------------------------
+  let game = null, review = null, ply = 0, orientation = 'white', names = { w: 'White', b: 'Black' };
+  let run = 0, controller = null;
+
+  function setError(msg) { $('rvError').textContent = msg || ''; }
+  function showStage(stage) {
+    $('rvInput').hidden = stage !== 'input';
+    $('rvResult').hidden = stage !== 'result';
+    section.querySelector('.learn').classList.toggle('compact', stage === 'result');   // short header, room for the board
+  }
+
+  async function start(text, opts = {}) {
+    if (typeof Chess === 'undefined') { setError('The chess rules library didn\u2019t load. Reload the page and try again.'); return; }
+    setError('');
+    $('rvText').value = text;
+    let g;
+    try { g = parseGame(text); }
+    catch (e) { showStage('input'); setError(e instanceof ParseError ? e.message : 'Couldn\u2019t read that game.'); return; }
+    const myRun = ++run;
+    if (controller) controller.abort();
+    controller = new AbortController();
+    const signal = controller.signal;
+    const depth = +$('rvDepth').value || 3;
+    useLocal = false;                                      // try the server again on every new review
+    names = {
+      w: opts.names ? opts.names.w : (g.headers.White && g.headers.White !== '?' ? g.headers.White : 'White'),
+      b: opts.names ? opts.names.b : (g.headers.Black && g.headers.Black !== '?' ? g.headers.Black : 'Black'),
+    };
+    orientation = opts.orientation || 'white';
+    showStage('input');
+    const prog = $('rvProgress');
+    prog.hidden = false; $('rvGo').disabled = true;
+    const total = g.plies.length;
+    let done = 0;
+    const tick = () => {
+      $('rvBar').style.width = Math.round(100 * done / total) + '%';
+      $('rvProgText').textContent = `Analysing ${done} of ${total} positions` + (useLocal ? ' in your browser\u2026' : '\u2026');
+    };
+    tick();
+    const book = await loadBook();
+    const analyses = new Array(total);
+    let next = 0, failed = null;
+    const worker = async () => {
+      while (next < total && !failed && myRun === run) {
+        const i = next++;
+        try { analyses[i] = await analyse(g.plies[i].fenBefore, depth, signal); }
+        catch (e) { failed = e; return; }
+        done++; if (myRun === run) tick();
+      }
+    };
+    await Promise.all(Array.from({ length: 4 }, worker));
+    if (myRun !== run) return;                             // cancelled or superseded
+    prog.hidden = true; $('rvGo').disabled = false;
+    if (failed) { setError(signal.aborted ? '' : 'The engine couldn\u2019t analyse this game: ' + failed.message); return; }
+    game = g;
+    review = buildReview(g, analyses, book, names);
+    $('rvEngineNote').textContent = useLocal
+      ? 'The engine server couldn\u2019t be reached, so this was analysed in your browser at depth 2. Labels are rougher than usual.'
+      : `Analysed by the classical alpha-beta engine at depth ${depth}, every legal move scored.`;
+    showStage('result');
+    renderSummary();
+    renderMoveList();
+    goTo(0);
+    section.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+
+  function cancel() {
+    run++;
+    if (controller) controller.abort();
+    $('rvProgress').hidden = true; $('rvGo').disabled = false;
+  }
+
+  // ------------------------------- rendering -------------------------------
+  function squareXY(sq) {
+    const f = FILES.indexOf(sq[0]), r = +sq[1] - 1;
+    return { x: (orientation === 'white' ? f : 7 - f) + 0.5, y: (orientation === 'white' ? 7 - r : r) + 0.5 };
+  }
+  function arrow(from, to, color) {
+    const a = squareXY(from), b = squareXY(to);
+    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+    const tip = { x: b.x - ux * 0.12, y: b.y - uy * 0.12 }, base = { x: tip.x - ux * 0.42, y: tip.y - uy * 0.42 };
+    const px = -uy, py = ux, w = 0.22;
+    return `<line x1="${a.x}" y1="${a.y}" x2="${base.x}" y2="${base.y}" stroke="${color}" stroke-width="0.17" stroke-linecap="round"/>` +
+      `<polygon points="${tip.x},${tip.y} ${base.x + px * w},${base.y + py * w} ${base.x - px * w},${base.y - py * w}" fill="${color}"/>`;
+  }
+
+  function renderBoard() {
+    const fen = ply === 0 ? game.startFen : game.plies[ply - 1].fenAfter;
+    const g = new Chess(fen), b = g.board();
+    const m = ply > 0 ? review.moves[ply - 1] : null;
+    const ranks = orientation === 'white' ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
+    const files = orientation === 'white' ? [0, 1, 2, 3, 4, 5, 6, 7] : [7, 6, 5, 4, 3, 2, 1, 0];
+    const checked = g.in_check() ? g.turn() : null;
+    let html = '';
+    ranks.forEach(rk => files.forEach(f => {
+      const sq = FILES[f] + (rk + 1), pc = b[7 - rk][f];
+      const cls = ['sq', (f + rk) % 2 === 1 ? 'light' : 'dark'];
+      if (m && (m.p.from === sq || m.p.to === sq)) cls.push('last', m.label ? 'rv-' + m.label : '');
+      if (pc && checked && pc.type === 'k' && pc.color === checked) cls.push('check');
+      let inner = pc ? `<img class="piece" src="static/pieces/${pc.color}${pc.type}.svg" alt="">` : '';
+      if (m && m.label && m.p.to === sq) inner += `<span class="rv-badge rv-${m.label}" title="${esc(LABELS[m.label].name)}">${LABELS[m.label].icon}</span>`;
+      html += `<div class="${cls.join(' ')}" data-sq="${sq}">${inner}</div>`;
+    }));
+    $('rvBoard').innerHTML = html;
+    $('rvFiles').innerHTML = files.map(f => `<span>${FILES[f]}</span>`).join('');
+    $('rvRanks').innerHTML = ranks.map(r => `<span>${r + 1}</span>`).join('');
+    // The engine's preferred move, when the played one wasn't it.
+    const showBest = m && m.best && m.label && !['best', 'great', 'brilliant', 'book', 'forced'].includes(m.label) && m.best.uci !== m.p.uci;
+    $('rvArrows').innerHTML = showBest ? arrow(m.best.uci.slice(0, 2), m.best.uci.slice(2, 4), 'rgba(143,176,122,.85)') : '';
+
+    const e = review.evals[ply];
+    $('rvEvalW').style.height = (100 * e.wp).toFixed(1) + '%';
+    $('rvEvalText').textContent = e.final ? e.final.replace(/1\/2/g, '\u00bd') : (fmtEval(e.cp, e.mate) || '0.0');
+    $('rvEvalBar').classList.toggle('flipped', orientation === 'black');
+
+    // Player strips: the colour at the bottom of the board goes at the bottom.
+    const bottom = orientation === 'white' ? 'w' : 'b', top = bottom === 'w' ? 'b' : 'w';
+    const strip = c => {
+      const acc = review.summary[c].accuracy;
+      return `<span class="rv-dot ${c === 'w' ? 'white' : 'black'}"></span><span class="rv-name">${esc(names[c])}</span>` +
+        `<span class="rv-acc">${acc == null ? '' : acc.toFixed(1)}</span>`;
+    };
+    $('rvTop').innerHTML = strip(top);
+    $('rvBottom').innerHTML = strip(bottom);
+    renderCoach(m);
+    renderGraphCursor();
+    $('rvPly').textContent = ply === 0 ? 'Start' : `${Math.ceil(ply / 2)}${ply % 2 ? '.' : '\u2026'} ${game.plies[ply - 1].san}`;
+    $('rvPrev').disabled = $('rvFirst').disabled = ply === 0;
+    $('rvNext').disabled = $('rvLast').disabled = ply === game.plies.length;
+  }
+
+  function renderCoach(m) {
+    const box = $('rvCoach');
+    if (!m) {
+      const opening = typeof findOpening === 'function' && game.standardStart ? findOpening(game.plies.map(p => p.san)) : '';
+      box.className = 'rv-coach';
+      box.innerHTML = `<p class="rv-coach-head">Starting position</p><p class="rv-coach-text">${
+        opening ? `Opening: <strong>${esc(opening)}</strong>. ` : ''}Step through the game with the arrows or the \u2190 \u2192 keys, or jump to a move below.</p>`;
+      return;
+    }
+    const L = m.label ? LABELS[m.label] : null;
+    const e = review.evals[m.ply + 1];
+    box.className = 'rv-coach' + (m.label ? ' rv-' + m.label : '');
+    box.innerHTML = `<p class="rv-coach-head">${L ? `<span class="rv-badge inline rv-${m.label}">${L.icon}</span>${esc(L.name)}` : 'Not graded'}` +
+      `<span class="rv-coach-eval">${e.final ? esc(e.final) : esc(fmtEval(e.cp, e.mate) || '0.0')}</span></p>` +
+      `<p class="rv-coach-text">${m.text}</p>`;
+  }
+
+  function renderSummary() {
+    const s = review.summary;
+    const acc = c => s[c].accuracy == null ? '\u2013' : s[c].accuracy.toFixed(1);
+    let rows = '';
+    SUMMARY_ORDER.forEach(k => {
+      rows += `<tr><td><span class="rv-badge inline rv-${k}">${LABELS[k].icon}</span>${esc(LABELS[k].name)}</td>` +
+        `<td class="num">${s.w.counts[k] || ''}</td><td class="num">${s.b.counts[k] || ''}</td></tr>`;
+    });
+    $('rvSummary').innerHTML =
+      `<thead><tr><th></th><th class="num" title="${esc(names.w)}">White</th><th class="num" title="${esc(names.b)}">Black</th></tr></thead>` +
+      `<tbody><tr class="rv-accrow"><td>Accuracy</td><td class="num">${acc('w')}</td><td class="num">${acc('b')}</td></tr>${rows}</tbody>`;
+    const ending = game.ending ? game.ending.text + '.' : (game.headers.Result && game.headers.Result !== '*' ? 'Result: ' + game.headers.Result + '.' : '');
+    const opening = typeof findOpening === 'function' && game.standardStart ? findOpening(game.plies.map(p => p.san)) : '';
+    $('rvMeta').textContent = [opening, `${Math.ceil(game.plies.length / 2)} moves`, ending].filter(Boolean).join(' \u00b7 ');
+    renderGraph();
+  }
+
+  // Win-probability graph: maple fills from the bottom with White's chances.
+  const GW = 600, GH = 120;
+  function renderGraph() {
+    const ev = review.evals, n = ev.length - 1 || 1;
+    const x = i => (i / n) * GW, y = wp => (1 - wp) * GH;
+    let line = '';
+    ev.forEach((e, i) => { line += (i ? ' L' : 'M') + x(i).toFixed(1) + ' ' + y(e.wp).toFixed(1); });
+    const area = line + ` L${GW} ${GH} L0 ${GH} Z`;
+    let dots = '';
+    review.moves.forEach((m, i) => {
+      if (!m.label || !['blunder', 'mistake', 'miss', 'brilliant', 'great'].includes(m.label)) return;
+      dots += `<circle class="rv-gdot rv-${m.label}" cx="${x(i + 1).toFixed(1)}" cy="${y(ev[i + 1].wp).toFixed(1)}" r="4.5"/>`;
+    });
+    $('rvGraph').innerHTML =
+      `<rect width="${GW}" height="${GH}" class="rv-gbg"/><path d="${area}" class="rv-garea"/>` +
+      `<line x1="0" y1="${GH / 2}" x2="${GW}" y2="${GH / 2}" class="rv-gmid"/>` +
+      `<line id="rvCursor" x1="0" y1="0" x2="0" y2="${GH}" class="rv-gcursor"/>${dots}`;
+  }
+  function renderGraphCursor() {
+    const c = $('rvCursor'); if (!c) return;
+    const n = review.evals.length - 1 || 1, xx = (ply / n) * GW;
+    c.setAttribute('x1', xx); c.setAttribute('x2', xx);
+  }
+
+  function renderMoveList() {
+    const ms = review.moves;
+    const cell = (m) => {
+      if (!m) return '<span></span>';
+      const L = m.label;
+      const tag = L && LABELS[L].nag ? `<span class="rv-nag rv-${L}">${LABELS[L].nag}</span>` : '';
+      const dot = L ? `<span class="rv-mini rv-${L}" title="${esc(LABELS[L].name)}"></span>` : '';
+      return `<button type="button" class="rv-mv" data-ply="${m.ply + 1}">${dot}${esc(m.p.san)}${tag}</button>`;
+    };
+    let html = '';
+    const blackFirst = ms.length && ms[0].p.color === 'b';
+    const firstNo = Number(game.startFen.split(' ')[5]) || 1;
+    let i = 0, no = firstNo;
+    if (blackFirst) { html += `<div class="row"><span class="num">${no}.</span><span class="rv-dots">\u2026</span>${cell(ms[0])}</div>`; i = 1; no++; }
+    for (; i < ms.length; i += 2, no++) html += `<div class="row"><span class="num">${no}.</span>${cell(ms[i])}${cell(ms[i + 1])}</div>`;
+    $('rvMoves').innerHTML = html;
+  }
+  function highlightMoveList() {
+    document.querySelectorAll('#rvMoves .rv-mv').forEach(b => {
+      const on = +b.dataset.ply === ply;
+      b.classList.toggle('current', on);
+      if (on) {
+        const list = $('rvMoves'), top = b.offsetTop - list.offsetTop;
+        if (top < list.scrollTop || top > list.scrollTop + list.clientHeight - 30) list.scrollTop = top - list.clientHeight / 2;
+      }
+    });
+  }
+
+  function goTo(n) {
+    if (!review) return;
+    ply = Math.max(0, Math.min(game.plies.length, n));
+    renderBoard();
+    highlightMoveList();
+  }
+
+  // An annotated PGN: the labels as NAGs and the engine's move as a comment.
+  function annotatedPgn() {
+    const h = Object.assign({}, game.headers);
+    h.White = h.White || names.w; h.Black = h.Black || names.b;
+    h.Result = game.ending ? game.ending.result : (h.Result || '*');
+    h.Annotator = 'rlchess.xyz Game Review';
+    if (!game.standardStart) { h.SetUp = '1'; h.FEN = game.startFen; }
+    const roster = ['Event', 'Site', 'Date', 'Round', 'White', 'Black', 'Result'];   // PGN's Seven Tag Roster first
+    const keys = roster.filter(k => k in h).concat(Object.keys(h).filter(k => !roster.includes(k)));
+    const head = keys.map(k => `[${k} "${String(h[k]).replace(/(["\\])/g, '\\$1')}"]`).join('\n');
+    const parts = [];
+    review.moves.forEach((m, i) => {
+      const no = Number(m.p.fenBefore.split(' ')[5]);
+      const prefix = m.p.color === 'w' ? no + '.\u0001' : i === 0 ? no + '...\u0001' : '';   // keeps "15. Bxd7+" on one line
+      parts.push(prefix + m.p.san + (m.label ? LABELS[m.label].nag : ''));
+      if (m.label && ERRORS.includes(m.label) && m.best) parts.push(`{${LABELS[m.label].name}. Best was ${m.best.san}.}`);
+    });
+    parts.push(h.Result);
+    const body = parts.join(' ').replace(/(.{1,78})(\s|$)/g, '$1\n').trim().replace(/\u0001/g, ' ');
+    return head + '\n\n' + body + '\n';
+  }
+
+  // ------------------------------- wiring -------------------------------
+  $('rvGo').onclick = () => start($('rvText').value);
+  $('rvSample').onclick = () => { $('rvText').value = SAMPLE; start(SAMPLE); };
+  $('rvCancel').onclick = cancel;
+  $('rvNew').onclick = () => { cancel(); showStage('input'); $('rvText').focus(); };
+  $('rvFlip').onclick = () => { orientation = orientation === 'white' ? 'black' : 'white'; renderBoard(); };
+  $('rvFirst').onclick = () => goTo(0);
+  $('rvPrev').onclick = () => goTo(ply - 1);
+  $('rvNext').onclick = () => goTo(ply + 1);
+  $('rvLast').onclick = () => goTo(game.plies.length);
+  $('rvMoves').onclick = e => { const b = e.target.closest('.rv-mv'); if (b) goTo(+b.dataset.ply); };
+  $('rvGraph').onclick = e => {
+    const r = $('rvGraph').getBoundingClientRect();
+    goTo(Math.round(((e.clientX - r.left) / r.width) * (review.evals.length - 1)));
+  };
+  $('rvCopy').onclick = async () => {
+    try { await navigator.clipboard.writeText(annotatedPgn()); $('rvCopy').textContent = 'Copied'; }
+    catch (e) { $('rvCopy').textContent = 'Copy blocked'; }
+    setTimeout(() => { $('rvCopy').textContent = 'Copy annotated PGN'; }, 1600);
+  };
+  $('rvText').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); start($('rvText').value); }
+  });
+  document.addEventListener('keydown', e => {
+    if (!section.classList.contains('active') || $('rvResult').hidden) return;
+    const tag = (e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
+    if (e.key === 'ArrowLeft') goTo(ply - 1);
+    else if (e.key === 'ArrowRight') goTo(ply + 1);
+    else if (e.key === 'Home') goTo(0);
+    else if (e.key === 'End') goTo(game.plies.length);
+    else if (e.key.toLowerCase() === 'f') $('rvFlip').click();
+    else return;
+    e.preventDefault();
+  });
+
+  root.Review = { start, core: Core, _parse: parseGame, _annotated: () => (review ? annotatedPgn() : '') };
+})(typeof window !== 'undefined' ? window : globalThis);

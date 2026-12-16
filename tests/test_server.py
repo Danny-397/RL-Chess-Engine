@@ -29,3 +29,21 @@ def test_a_bad_fen_is_a_400_not_a_crash():
 
     r = TestClient(server.app).post("/analyze", json={"fen": "not a position"})
     assert r.status_code == 400 and r.json() == {"detail": "invalid FEN"}
+
+
+def test_analysis_reports_centipawns_and_mate_distance():
+    # Back-rank mate: Ra8# is mate in 1 and is reported as such.
+    board = chess.Board("6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1")
+    out = search.analyze(board, depth=3, top_n=3)
+    assert out["mate"] == 1 and out["suggestions"][0]["san"] == "Ra8#"
+    assert out["suggestions"][0]["mate"] == 1
+    # The other moves are ordinary scores: a centipawn number and no mate.
+    assert out["suggestions"][1]["mate"] is None
+    assert isinstance(out["suggestions"][1]["cp"], int)
+
+
+def test_mate_in_reads_the_score_encoding():
+    assert search.mate_in(search._MATE - 1) == 1      # mates at once
+    assert search.mate_in(search._MATE - 3) == 2      # mates on its second move
+    assert search.mate_in(-(search._MATE - 2)) == -1  # is mated after one reply
+    assert search.mate_in(350.0) is None
