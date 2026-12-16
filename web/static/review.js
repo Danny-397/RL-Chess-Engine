@@ -21,7 +21,7 @@
 //   already uses, so the two features agree. On top of those:
 //
 //     book        follows a known opening line (the openings the site names
-//                 and the 23 lines taught on the Learn tab)
+//                 and the opening lines taught on the Learn tab)
 //     forced      the only legal move
 //     great       the top move, and every other move is at least 0.15 worse:
 //                 the only move that holds (recaptures, mates in one and
