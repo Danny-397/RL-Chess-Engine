@@ -84,4 +84,49 @@ assert.strictEqual(match(['s', 'e4', 'c5', 'a3'], ['e4', 'c5', 'Nf3']).status, '
 assert.strictEqual(match(['s', 'Nf3', 'q', 'a3', 'x'], ['Nf3', 'c5', 'e4', 'g6']).ply, 3);
 assert.strictEqual(match(['s', 'x', 'y'], ['d4', 'd5']), null);
 
+
+// ---- your games: phases, records, trends ----
+const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+assert.strictEqual(C.phaseOf(START_FEN, 0), 'opening');
+assert.strictEqual(C.phaseOf(START_FEN, 25), 'middlegame');
+assert.strictEqual(C.phaseOf('4k3/8/8/8/8/8/4P3/4K2R w - - 0 40', 3), 'endgame', 'few pieces is an endgame, even early');
+assert.strictEqual(C.phaseOf('r3k2r/8/8/8/8/8/8/R2QK2R w - - 0 30', 60), 'endgame', 'six pieces or fewer');
+assert.strictEqual(C.phaseOf('r2qk1nr/8/8/8/8/8/8/R2QK2R w - - 0 30', 60), 'middlegame', 'seven pieces is still a middlegame');
+
+const mv = (phase, label, accuracy) => ({ phase, label, accuracy });
+const rec = C.gameRecord({ id: 'a', at: 1, side: 'w', result: 'loss', opening: { name: 'Italian Game', lesson: 'opening-italian', status: 'left', ply: 8 },
+  moves: [mv('opening', 'book', 100), mv('opening', 'best', 100), mv('middlegame', 'blunder', 20), mv('middlegame', 'mistake', 60),
+    mv('endgame', 'good', 90), mv('endgame', 'inaccuracy', 80), mv('opening', 'best', null)] });
+assert.strictEqual(rec.phases.opening.n, 2, 'moves without an accuracy are left out');
+assert.strictEqual(rec.phases.middlegame.blunder, 1);
+assert.strictEqual(rec.phases.middlegame.mistake, 1);
+assert.strictEqual(rec.phases.endgame.inaccuracy, 1);
+assert.ok(rec.accuracy > 0 && rec.accuracy < 100);
+
+const empty = C.insights([]);
+assert.strictEqual(empty.games, 0); assert.strictEqual(empty.weakest, null);
+
+// Twelve-plus moves per phase, with the middlegame clearly the costliest.
+const many = (phase, n, label, acc) => Array.from({ length: n }, () => mv(phase, label, acc));
+const g = (id, result, extra) => C.gameRecord({ id, at: 1, side: 'w', result, opening: { name: 'Italian Game', lesson: 'opening-italian', status: extra, ply: 9 },
+  moves: [].concat(many('opening', 8, 'best', 95), many('middlegame', 6, 'good', 85), many('middlegame', 2, 'blunder', 10), many('endgame', 7, 'best', 92)) });
+const I = C.insights([g('1', 'win', 'left'), g('2', 'loss', null)]);
+assert.strictEqual(I.games, 2);
+assert.strictEqual(I.results.win, 1); assert.strictEqual(I.results.loss, 1);
+assert.strictEqual(I.phases.middlegame.moves, 16);
+assert.strictEqual(I.phases.middlegame.blundersPer10, 2.5);
+assert.strictEqual(I.weakest, 'middlegame');
+assert.strictEqual(I.recent.length, 2);
+assert.strictEqual(I.openings.length, 1);
+assert.strictEqual(I.openings[0].games, 2);
+assert.strictEqual(I.openings[0].left, 1);
+assert.strictEqual(I.openings[0].leftAtMove, 5, 'ply 9 is move 5');
+// Not enough moves in any two phases: no verdict yet.
+const short = C.insights([C.gameRecord({ id: 's', at: 1, side: 'b', result: null, opening: null, moves: many('opening', 5, 'blunder', 10) })]);
+assert.strictEqual(short.weakest, null);
+// No errors at all: nothing to call weak.
+const spotless = C.insights([C.gameRecord({ id: 'c', at: 1, side: 'w', result: 'win', opening: null,
+  moves: [].concat(many('opening', 13, 'best', 99), many('middlegame', 13, 'best', 99)) })]);
+assert.strictEqual(spotless.weakest, null);
+
 console.log('review core: all tests passed');

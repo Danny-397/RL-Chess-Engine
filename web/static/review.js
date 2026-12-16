@@ -153,7 +153,72 @@
     return res;
   }
 
-  const Core = { LABELS, SUMMARY_ORDER, T, classify, moveAccuracy, gameAccuracy, fmtEval, cpToWp, matchLesson };
+  // ---------------------------------------------------------------------------
+  // Your games: what reviews say about you across games (kept in this browser).
+  // ---------------------------------------------------------------------------
+  // The phase of the game a move was played in: the endgame once six or fewer
+  // queens, rooks, bishops and knights are left, the opening for the first ten
+  // moves of each side before that, the middlegame in between.
+  const PHASES = ['opening', 'middlegame', 'endgame'];
+  function phaseOf(fen, ply) {
+    const pieces = (fen.split(' ')[0].match(/[nbrqNBRQ]/g) || []).length;
+    if (pieces <= 6) return 'endgame';
+    return ply < 20 ? 'opening' : 'middlegame';
+  }
+  // One reviewed game, reduced to what the trends need. `moves` are the side's own
+  // graded moves: { label, accuracy, phase }.
+  function gameRecord({ id, at, side, result, moves, opening }) {
+    const phases = {};
+    PHASES.forEach(ph => { phases[ph] = { n: 0, acc: 0, inaccuracy: 0, mistake: 0, miss: 0, blunder: 0 }; });
+    moves.forEach(m => {
+      const P = phases[m.phase];
+      if (!P || m.accuracy == null) return;
+      P.n += 1; P.acc += m.accuracy;
+      if (ERRORS.includes(m.label)) P[m.label] += 1;
+    });
+    return { id, at, side, result: result || null, accuracy: gameAccuracy(moves.map(m => m.accuracy).filter(a => a != null)), phases, opening: opening || null };
+  }
+  // Errors weigh by how much they usually cost.
+  const COST = { inaccuracy: 1, mistake: 2, miss: 2, blunder: 3 };
+  const per10 = (x, n) => (n ? Math.round(100 * x / n) / 10 : null);
+  function insights(records) {
+    const out = { games: records.length, results: { win: 0, loss: 0, draw: 0 }, accuracy: null, recent: [], phases: {}, weakest: null, openings: [] };
+    if (!records.length) return out;
+    records.forEach(r => { if (r.result) out.results[r.result] += 1; });
+    const accs = records.map(r => r.accuracy).filter(a => a != null);
+    out.accuracy = accs.length ? accs.reduce((a, b) => a + b, 0) / accs.length : null;
+    out.recent = records.slice(0, 10).map(r => r.accuracy).reverse();       // oldest first, for a sparkline
+    PHASES.forEach(ph => {
+      const T2 = { n: 0, acc: 0, inaccuracy: 0, mistake: 0, miss: 0, blunder: 0 };
+      records.forEach(r => Object.keys(T2).forEach(k => { T2[k] += r.phases[ph][k]; }));
+      const cost = ERRORS.reduce((a, k) => a + COST[k] * T2[k], 0);
+      out.phases[ph] = { moves: T2.n, accuracy: T2.n ? T2.acc / T2.n : null, errorsPer10: per10(ERRORS.reduce((a, k) => a + T2[k], 0), T2.n),
+        blundersPer10: per10(T2.blunder, T2.n), costPer10: per10(cost, T2.n), counts: { inaccuracy: T2.inaccuracy, mistake: T2.mistake, miss: T2.miss, blunder: T2.blunder } };
+    });
+    // The weakest phase: the costliest errors per move, among phases with enough moves to judge.
+    const judged = PHASES.filter(ph => out.phases[ph].moves >= 12);
+    if (judged.length >= 2) {
+      const worst = judged.reduce((a, b) => (out.phases[b].costPer10 > out.phases[a].costPer10 ? b : a));
+      if (out.phases[worst].costPer10 > 0) out.weakest = worst;
+    }
+    const byName = new Map();
+    records.forEach(r => {
+      if (!r.opening || !r.opening.name) return;
+      const o = byName.get(r.opening.name) || { name: r.opening.name, lesson: null, games: 0, acc: 0, accN: 0, left: 0, leftAt: 0 };
+      o.games += 1;
+      const P = r.phases.opening;
+      if (P.n) { o.acc += P.acc / P.n; o.accN += 1; }
+      if (r.opening.lesson) o.lesson = r.opening.lesson;
+      if (r.opening.status === 'left') { o.left += 1; o.leftAt += r.opening.ply; }
+      byName.set(r.opening.name, o);
+    });
+    out.openings = [...byName.values()].map(o => ({ name: o.name, lesson: o.lesson, games: o.games, accuracy: o.accN ? o.acc / o.accN : null,
+      left: o.left, leftAtMove: o.left ? Math.floor(o.leftAt / o.left / 2) + 1 : null }))
+      .sort((a, b) => b.games - a.games || (a.accuracy ?? 100) - (b.accuracy ?? 100));
+    return out;
+  }
+
+  const Core = { LABELS, SUMMARY_ORDER, T, classify, moveAccuracy, gameAccuracy, fmtEval, cpToWp, matchLesson, phaseOf, gameRecord, insights };
   root.ReviewCore = Core;
   if (typeof module !== 'undefined' && module.exports) module.exports = Core;
   if (typeof document === 'undefined') return;
@@ -544,6 +609,7 @@
 
   function setError(msg) { $('rvError').textContent = msg || ''; }
   function showStage(stage) {
+    if (stage === 'input') renderInsights();
     $('rvInput').hidden = stage !== 'input';
     $('rvResult').hidden = stage !== 'result';
     section.querySelector('.learn').classList.toggle('compact', stage === 'result');   // short header, room for the board
@@ -643,6 +709,7 @@
         : 'Neither Stockfish nor the engine server was available, so this was analysed by a simple search at depth 2. Labels are rougher than usual.';
     $('rvSaved').textContent = '';
     showStage('result');
+    trackGame();
     renderSummary();
     renderMoveList();
     updateTools();
@@ -1092,6 +1159,112 @@
     const r = $('rvGraph').getBoundingClientRect();
     goTo(Math.round(((e.clientX - r.left) / r.width) * (review.evals.length - 1)));
   };
+
+  // ---------------------------- your games ----------------------------
+  // Each reviewed game you played is kept in this browser (newest first, at most
+  // 60) as a short record: your accuracy and errors by phase, the result and the
+  // opening. The Review page shows the trends across them when it is empty.
+  const GAMES_KEY = 'rlchess.games.v1', ME_KEY = 'rlchess.me.v1';
+  const readGames = () => { try { const a = JSON.parse(localStorage.getItem(GAMES_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+  const writeGames = (a) => { try { localStorage.setItem(GAMES_KEY, JSON.stringify(a.slice(0, 60))); } catch (e) { /* private mode */ } };
+  const readMe = () => { try { return localStorage.getItem(ME_KEY) || ''; } catch (e) { return ''; } };
+  const SIDE = { w: 'White', b: 'Black' };
+  function gameKey(g) {
+    let h = 0;
+    for (const ch of g.startFen + g.plies.map(p => p.uci).join('')) h = (Math.imul(h, 31) + ch.charCodeAt(0)) | 0;
+    return 'g' + (h >>> 0).toString(36) + g.plies.length;
+  }
+  function guessSide() {
+    if (names.w === 'You') return 'w';
+    if (names.b === 'You') return 'b';
+    const me = readMe();
+    return me && names.w === me ? 'w' : me && names.b === me ? 'b' : null;
+  }
+  function recordFor(side) {
+    const res = (game.ending && game.ending.result) || game.headers.Result;
+    const result = res === '1/2-1/2' ? 'draw' : res === '1-0' ? (side === 'w' ? 'win' : 'loss') : res === '0-1' ? (side === 'b' ? 'win' : 'loss') : null;
+    const L = review.lesson;
+    const name = L ? L.lesson.title : (game.standardStart && typeof findOpening === 'function' ? findOpening(game.plies.map(p => p.san)) : '');
+    // "left" only counts when you were the one who left the lesson's line.
+    const yours = L && L.status === 'left' && (game.plies[L.ply] || {}).color === side;
+    const opening = name ? { name, lesson: L ? L.lesson.id : null, status: yours ? 'left' : L ? L.status : null, ply: L ? L.ply : null } : null;
+    const moves = review.moves.filter(m => m.p.color === side && m.label && m.label !== 'forced')
+      .map(m => ({ label: m.label, accuracy: m.accuracy, phase: Core.phaseOf(m.p.fenBefore, m.ply) }));
+    return Core.gameRecord({ id: gameKey(game), at: Date.now(), side, result, moves, opening });
+  }
+  function saveGame(side) {
+    writeGames([recordFor(side)].concat(readGames().filter(r => r.id !== gameKey(game))));
+    if (names[side] && !/^(White|Black|You|Engine)$/.test(names[side])) { try { localStorage.setItem(ME_KEY, names[side]); } catch (e) { /* ok */ } }
+  }
+  function forgetGame() { writeGames(readGames().filter(r => r.id !== gameKey(game))); }
+  function trackGame() {
+    const box = $('rvTrack');
+    if (!box) return;
+    const side = guessSide();
+    const ask = () => {
+      box.innerHTML = `<p>Was this your game? Add it to <strong>Your games</strong> to see your weak spots across games.</p>
+        <div class="rv-mine-actions"><button class="btn ghost" data-side="w">I was White</button><button class="btn ghost" data-side="b">I was Black</button></div>`;
+    };
+    const saved = (sd) => {
+      box.innerHTML = `<p>Added to <strong>Your games</strong> as ${SIDE[sd]}. <button type="button" class="text-link" data-undo>Not your game?</button></p>`;
+    };
+    box.onclick = e => {
+      const b = e.target.closest('[data-side]');
+      if (b) { saveGame(b.dataset.side); saved(b.dataset.side); return; }
+      if (e.target.closest('[data-undo]')) { forgetGame(); ask(); }
+    };
+    if (side) { saveGame(side); saved(side); } else if (readGames().some(r => r.id === gameKey(game))) saved(readGames().find(r => r.id === gameKey(game)).side); else ask();
+  }
+
+  function renderInsights() {
+    const box = $('rvInsights');
+    if (!box) return;
+    const recs = readGames();
+    if (!recs.length) { box.hidden = true; return; }
+    const I = Core.insights(recs);
+    const pct = x => (x == null ? '\u2013' : x.toFixed(1));
+    const num = x => (x == null ? '\u2013' : x.toFixed(1));
+    const NAMES = { opening: 'Opening', middlegame: 'Middlegame', endgame: 'Endgame' };
+    const spark = (() => {
+      const v = I.recent.filter(x => x != null);
+      if (v.length < 2) return '';
+      const W = 120, H = 32, lo = Math.min(...v, 50), hi = Math.max(...v, 100);
+      const pts = v.map((a, i) => `${(i * W / (v.length - 1)).toFixed(1)},${(H - (a - lo) / (hi - lo || 1) * H).toFixed(1)}`).join(' ');
+      return `<svg class="rv-spark" viewBox="-2 -2 ${W + 4} ${H + 4}" aria-label="Accuracy in your last ${v.length} games, oldest first"><polyline points="${pts}"/></svg>`;
+    })();
+    const rows = ['opening', 'middlegame', 'endgame'].map(ph => {
+      const P = I.phases[ph];
+      return `<tr${ph === I.weakest ? ' class="rv-weak"' : ''}><td>${NAMES[ph]}${ph === I.weakest ? ' <span class="rv-weak-tag">weakest</span>' : ''}</td><td class="num">${P.moves}</td><td class="num">${pct(P.accuracy)}</td><td class="num">${num(P.errorsPer10)}</td><td class="num">${num(P.blundersPer10)}</td></tr>`;
+    }).join('');
+    const W = I.weakest ? I.phases[I.weakest] : null;
+    const blunderHeavy = W && W.counts.blunder * 3 > (W.counts.inaccuracy + 2 * (W.counts.mistake + W.counts.miss) + 3 * W.counts.blunder) / 2;
+    const worstOpening = I.openings.filter(o => o.lesson && o.accuracy != null).sort((a, b) => a.accuracy - b.accuracy)[0];
+    const ADVICE = {
+      opening: `You give away the most in the <strong>opening</strong>. Play your lines from memory in <a href="#learn/practice">opening practice</a>, and see where your games leave them in the <a href="#learn/explorer">opening explorer</a>${worstOpening ? `. Start with <a href="#learn/lessons/${worstOpening.lesson}">${esc(worstOpening.name)}</a>` : ''}.`,
+      middlegame: 'You give away the most in the <strong>middlegame</strong>, where tactics decide most games. The <a href="#learn/lessons/forks">tactics lessons</a> and <a href="#puzzles">puzzles</a> train exactly that.',
+      endgame: 'You give away the most in the <strong>endgame</strong>. The <a href="#learn/lessons/endgame-principles">endgame lessons</a> cover the positions that come up most, from king-and-pawn endings to rook endings.',
+    };
+    const advice = I.weakest ? `<p class="rv-advice">${ADVICE[I.weakest]}${blunderHeavy ? ' Most of it is outright blunders: before each move, check what your opponent\u2019s last move attacks, and whether the piece you move will be safe.' : ''}</p>`
+      : `<p class="rv-advice">Review a few more of your games${I.games < 3 ? '' : ' with longer middlegames and endgames'} and this will point at your weakest phase.</p>`;
+    const ops = I.openings.slice(0, 6).map(o => `<tr><td>${o.lesson ? `<a href="#learn/lessons/${o.lesson}">${esc(o.name)}</a>` : esc(o.name)}</td><td class="num">${o.games}</td><td class="num">${pct(o.accuracy)}</td><td>${o.left ? `move ${o.leftAtMove}${o.games > 1 ? ` (${o.left} of ${o.games})` : ''}` : o.lesson ? 'kept to it' : '\u2013'}</td></tr>`).join('');
+    const R = I.results;
+    box.hidden = false;
+    box.innerHTML = `
+      <h2 class="label">Your games</h2>
+      <dl class="lv-stats rv-istats">
+        <div><dt>Games reviewed</dt><dd>${I.games}<span>${R.win + R.loss + R.draw ? ` ${R.win}W ${R.draw}D ${R.loss}L` : ''}</span></dd></div>
+        <div><dt>Average accuracy</dt><dd>${pct(I.accuracy)}</dd></div>
+        <div><dt>Last ${Math.min(10, I.games)} games</dt><dd>${spark || '<span>review more games</span>'}</dd></div>
+        <div><dt>Weakest phase</dt><dd>${I.weakest ? NAMES[I.weakest] : '\u2013'}</dd></div>
+      </dl>
+      ${advice}
+      <table class="data-table rv-phases"><thead><tr><th>Phase</th><th class="num">Moves</th><th class="num">Accuracy</th><th class="num" title="Errors per 10 moves">Errors /10</th><th class="num" title="Blunders per 10 moves">Blunders /10</th></tr></thead><tbody>${rows}</tbody></table>
+      ${ops ? `<table class="data-table rv-openings"><thead><tr><th>Opening</th><th class="num">Games</th><th class="num">Accuracy</th><th>Left the lesson</th></tr></thead><tbody>${ops}</tbody></table>` : ''}
+      <p class="fine">Kept in this browser only. Errors are inaccuracies, mistakes, misses and blunders. <button type="button" class="text-link" id="rvForget">Clear your games</button></p>`;
+    $('rvForget').onclick = () => { if (confirm('Clear all your reviewed games from this browser?')) { writeGames([]); renderInsights(); } };
+  }
+  renderInsights();
+
   // The whole game goes to the Analysis tab, at the move on the board now.
   $('rvAnalyse').onclick = () => {
     if (!game || !window.Analysis) return;

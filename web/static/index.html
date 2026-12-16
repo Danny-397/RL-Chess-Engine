@@ -698,6 +698,23 @@ main:focus { outline: none; }
   .practice .lrow { cursor: default; }
   .practice .lrow.here .lrow-title { color: var(--brass); }
   .pr-controls .btn { font-size: 13.5px; }
+  /* Review: your games across reviews */
+  .rv-mine { font-size: 14px; color: var(--ink-2); }
+  .rv-mine p { margin: 0 0 var(--s-2); }
+  .rv-mine-actions { display: flex; gap: var(--s-2); }
+  .rv-mine-actions .btn { height: 34px; padding: 0 14px; font-size: 13.5px; }
+  .rv-insights { margin-top: var(--s-7); padding-top: var(--s-5); border-top: 1px solid var(--rule-strong); }
+  .rv-insights > .label { margin: 0 0 var(--s-4); }
+  .rv-insights .data-table { width: 100%; }
+  @media (max-width: 560px) { .rv-insights .data-table th, .rv-insights .data-table td { padding-left: 4px; padding-right: 4px; } .rv-insights .data-table td { font-size: 13.5px; } .rv-insights .data-table th { letter-spacing: .04em; white-space: normal; } .rv-insights .data-table :is(th, td):first-child { padding-left: 0; } }
+  .rv-istats { margin-bottom: var(--s-4); }
+  .rv-spark { width: 120px; height: 34px; display: block; margin-top: 4px; }
+  .rv-spark polyline { fill: none; stroke: var(--brass); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .rv-advice { max-width: 760px; color: var(--ink-2); margin: 0 0 var(--s-5); }
+  .rv-phases, .rv-openings { margin-bottom: var(--s-5); }
+  .rv-weak td { color: var(--ink); font-weight: 600; }
+  .rv-weak-tag { margin-left: var(--s-2); padding: 1px 6px; border-radius: 2px; font: 600 10.5px/1.6 var(--sans); letter-spacing: .08em; text-transform: uppercase; background: rgba(208,122,104,.18); color: var(--bad); }
+  @media (max-width: 560px) { .rv-weak-tag { display: table; margin: 4px 0 0; } }
   /* the daily puzzle: date, streak and a call to action above the filters */
   .pz-daily { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: var(--s-4) var(--s-6);
     padding: var(--s-5); margin-bottom: var(--s-6); border: 1px solid var(--rule-strong); border-radius: var(--r);
@@ -1159,6 +1176,7 @@ main:focus { outline: none; }
           <button class="text-link" id="rvCancel" type="button">Cancel</button>
         </div>
         <p class="fine rv-fine">Graded by Stockfish 19 (lite), running in your browser: the first review downloads about 2&nbsp;MB. A 40-move game takes about a minute on Thorough and 20 seconds on Fast, longer on a phone. Stockfish is free software under the GPL: <a href="static/stockfish/Copying.txt">licence</a>, <a href="https://github.com/nmrugg/stockfish.js/tree/v19.0.2">source</a>.</p>
+        <section class="rv-insights" id="rvInsights" hidden></section>
       </div>
 
       <div class="rv-result" id="rvResult" hidden>
@@ -1210,6 +1228,7 @@ main:focus { outline: none; }
             <button class="btn ghost" id="rvSave" hidden>Save mistakes as puzzles</button>
           </div>
           <p class="rv-saved" id="rvSaved" aria-live="polite"></p>
+          <div class="rv-mine" id="rvTrack" aria-live="polite"></div>
           <div class="rv-tools">
             <button class="btn ghost" id="rvNew">New review</button>
             <button class="btn ghost" id="rvFlip">Flip board</button>

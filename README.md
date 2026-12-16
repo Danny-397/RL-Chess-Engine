@@ -87,8 +87,12 @@ the game followed an opening taught on the Learn tab, the review shows **where i
 lesson's line** and links to it. If Stockfish can't run, the site's own classical engine grades
 the game instead, and the page says so. After a review you can **retry** any mistake on the
 board (with hints and the answer), practise one player's mistakes in a row, and **save them as
-puzzles**: they show up on the Puzzles tab under *From your games*, kept in your browser. The
-grading rules are documented at the top of `web/static/review.js` and unit-tested in
+puzzles**: they show up on the Puzzles tab under *From your games*, kept in your browser. Mark
+a reviewed game as yours (games you played on the Play tab, or under a name you used before, are
+picked up by themselves) and the empty Review page shows **your games** across reviews: results,
+an accuracy trend, accuracy and errors per 10 moves in the opening, middlegame and endgame, your
+**weakest phase** with what to practise for it, and where you tend to leave each opening's line.
+The grading rules are documented at the top of `web/static/review.js` and unit-tested in
 `tests/review_core.test.js`.
 
 The **[Analysis tab](https://rlchess.xyz/#analysis)** is a free board with the same in-browser
