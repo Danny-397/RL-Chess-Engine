@@ -373,6 +373,55 @@
           },
           "explain": "Black is a pawn up but has to deal with a king stuck in the center. White brings more pieces into the attack (Qb3 or Qa4, a rook to e1) before Black can tidy up, often with ...Be6 and castling queenside."
         }
+      ],
+      "challengeIntro": [
+        "Three positions that come straight out of the lines in this lesson, from easiest to hardest. You play White each time.",
+        "If one feels too hard, go back and watch the line it comes from."
+      ],
+      "exercises": [
+        {
+          "fen": "r1bqk2r/ppp2ppp/2np1n2/2b1p3/2BPP3/2P2N2/PP3PPP/RNBQK2R w KQkq - 0 6",
+          "objective": "From the main line. You pushed 5.d4, and Black defended e5 with 5...d6 instead of taking on d4. What did Black miss?",
+          "line": ["d4c5"],
+          "hints": [["5.d4 did more than take the center.", "Your d-pawn attacks two things. One of them is worth three pawns."]],
+          "notes": {
+            "0": "6.dxc5 wins the bishop for a pawn."
+          },
+          "wrong": {
+            "d4e5": "That takes a pawn, but the d4-pawn can take something bigger.",
+            "e1g1": "Castling is safe, but Black gets time to save what you're attacking."
+          },
+          "explain": "The d4-pawn attacks both e5 and c5. That is why Black has to play 5...exd4 in the main line: it's the move that removes the attacker. Whenever a pawn move hits a piece, check whether your opponent really answered it."
+        },
+        {
+          "fen": "r1bqkb1r/pppp1pp1/2n2n1p/4p1N1/2B1P3/8/PPPP1PPP/RNBQK2R w KQkq - 0 5",
+          "objective": "From the Two Knights. Black answered 4.Ng5 by chasing the knight with 4...h6. Don't retreat.",
+          "line": ["g5f7"],
+          "hints": [["Both your knight and your bishop are aimed at the same square.", "From f7 the knight would attack the queen and a rook."]],
+          "notes": {
+            "0": "5.Nxf7 forks the queen on d8 and the rook on h8."
+          },
+          "wrong": {
+            "g5f3": "Retreating lets Black off, and Black can then take on e4. Your knight came to g5 to do something.",
+            "c4f7": "It's check, but the king steps to e7 and your knight is still hanging. Use the other piece."
+          },
+          "explain": "The king can't take the knight, because the bishop on c4 protects it. The queen has to move and the rook in the corner falls. This is why 4...d5, blocking the bishop, is the move to know for Black."
+        },
+        {
+          "fen": "r1bqkb1r/p4ppp/2p5/n3p1Nn/8/8/PPPPBPPP/RNBQK2R w KQkq - 2 9",
+          "objective": "The end of the Two Knights line. Black has played 8...Nh5, so the queen now attacks your knight on g5. Your bishop can take on h5, but there is something better first.",
+          "line": ["g5f7", "e8f7", "e2h5"],
+          "hints": [["If the bishop takes first, Black's queen takes your knight. Can the knight sell itself for more?", "Look at f7 again: which pieces would a knight attack from there?"], ["The king has been pulled to f7. Which capture now comes with check?"]],
+          "notes": {
+            "0": "9.Nxf7! The knight was attacked anyway, so it takes a pawn and forks the queen and the rook.",
+            "1": "10.Bxh5+ wins the piece back with check, and you are well ahead."
+          },
+          "wrong": {
+            "e2h5": "That wins a knight, but Black's queen takes yours on g5. Look for a way to get more for it.",
+            "g5f3": "Retreating is safe, but Black's knight on h5 gets away too."
+          },
+          "explain": "Two pieces were hanging, one on each side. The trick is the order: use the attacked knight for a fork first, and only then take on h5, with check. White comes out two pawns up, and Black's king has lost the right to castle."
+        }
       ]
     },
     {
@@ -447,6 +496,72 @@
           ],
           "explain": "White wins the pawn back with Bxc4 and then works toward e4. Black has a solid position with no bad pieces."
         }
+      ],
+      "challengeIntro": [
+        "Four positions based on the lines in this lesson, from easiest to hardest. You play White each time.",
+        "If one feels too hard, go back and watch the line it comes from."
+      ],
+      "exercises": [
+        {
+          "fen": "rnbqk2r/ppp1bppp/4p3/3p2Bn/2PP4/2N1P3/PP3PPP/R2QKBNR w KQkq - 1 6",
+          "objective": "From the Declined line. Black moved the knight to h5 instead of castling. You can take two different pieces. Which comes first?",
+          "line": ["g5e7", "d8e7", "d1h5"],
+          "hints": [["If you take the knight first, Black's bishop takes yours.", "Trade the bishops first."], ["The knight on h5 is still there, and nothing protects it."]],
+          "notes": {
+            "0": "6.Bxe7 trades bishops and makes Black's queen spend a move taking back.",
+            "1": "7.Qxh5 wins the knight for nothing."
+          },
+          "wrong": {
+            "d1h5": "That takes the knight, but Black answers ...Bxg5 and gets a piece back. Try the other order."
+          },
+          "explain": "Both captures were possible, but only one order wins a piece. Trade the pieces that attack each other first, then take the one that can't run away. When the knight left f6, the e7-bishop and your g5-bishop were suddenly facing each other."
+        },
+        {
+          "fen": "rnbqkb1r/p3pppp/2p2n2/1p6/P1pP4/2N2N2/1P2PPPP/R1BQKB1R w KQkq - 0 6",
+          "objective": "From the Slav. You played 5.a4 to stop ...b5, and Black played it anyway. Show why it doesn't work.",
+          "line": ["a4b5", "c6b5", "c3b5"],
+          "hints": [["Your a-pawn was put there for exactly this.", "Take on b5 with the pawn."], ["Look at what your c3-knight attacks."]],
+          "notes": {
+            "0": "6.axb5 opens the attack on the b-pawn.",
+            "1": "7.Nxb5 wins the pawn back, and the c4-pawn is weak too."
+          },
+          "wrong": {
+            "c3b5": "The right target, but the c6-pawn takes your knight. Let the pawns trade first.",
+            "e2e3": "That attacks c4, but Black gets time to push ...b4 and chase your knight."
+          },
+          "explain": "With a pawn on a4, Black's pawn chain on b5 and c4 can't hold. You have your pawn back, Black's c4-pawn has lost its protection, and Black's queenside is full of holes."
+        },
+        {
+          "fen": "rnbqkbnr/p3pppp/8/1p6/2pP4/4P3/1P3PPP/RNBQKBNR w KQkq - 0 6",
+          "objective": "A Queen's Gambit Accepted where you played 3.e3 and Black tried to keep the extra pawn with 3...b5. One quiet-looking queen move wins a piece.",
+          "line": ["d1f3", "b8c6", "f3c6"],
+          "hints": [["Black's pawns have left the long diagonal from h1 to a8 wide open.", "What is standing at the end of that diagonal, and what protects it?"], ["Black gave up a knight to block the diagonal. Take it."]],
+          "notes": {
+            "0": "6.Qf3! attacks the rook on a8, and no move saves everything.",
+            "1": "7.Qxc6+ wins the knight with check."
+          },
+          "wrong": {
+            "f1c4": "The b5-pawn takes the bishop. Look at the long diagonal instead.",
+            "b2b3": "That's a normal way to break up the pawns, but there's a win here."
+          },
+          "explain": "Once the b-pawn and c-pawn have moved, nothing blocks the way to a8. Black has to give up a piece to save the rook. It is the classic reason not to hold on to the gambit pawn with ...b5 and ...c6."
+        },
+        {
+          "fen": "rn1qkb1r/pp2pppp/2p2n2/8/2BP2b1/4PN2/PP3PPP/RNBQK2R w KQkq - 0 6",
+          "objective": "From the Accepted line. Black pinned your knight with 4...Bg4 and then played the slow 5...c6. Find the three-move combination that wins a pawn and wrecks Black's king.",
+          "line": ["c4f7", "e8f7", "f3e5", "f7e8", "e5g4"],
+          "hints": [["Your f3-knight would like to jump with check. Where does Black's king have to be for that?", "A bishop sacrifice on f7 pulls the king out."], ["Now jump with the knight: check, and an attack on the bishop."], ["The king has moved. Take the piece you were after."]],
+          "notes": {
+            "0": "6.Bxf7+! pulls the king to f7.",
+            "1": "7.Ne5+ checks the king and attacks the bishop on g4. The pin didn't matter, because the knight left with check.",
+            "2": "8.Nxg4 wins the bishop back. If the knights come off, you are a pawn up and Black can't castle."
+          },
+          "wrong": {
+            "d1b3": "A strong move that attacks b7 and f7, but there's an immediate combination.",
+            "f3e5": "The right square, but Black has time to answer. Make the jump a check first."
+          },
+          "explain": "The pin on your knight only works if the knight can't leave with a bigger threat. Giving up the bishop on f7 makes Ne5 a check, and you get the piece straight back. Remember the pattern: bishop takes f7, knight to e5, knight takes g4."
+        }
       ]
     },
     {
@@ -518,6 +633,59 @@
             ["Qb3", "White defends b2 and offers to trade queens. If Black takes on b3, the a-pawn takes back and opens the a-file for White's rook."]
           ],
           "explain": "Remember this one answer, because ...Qb6 is a common way to test the London: once your pawn is on c3 and the queen comes to b6, meet it with Qb3."
+        }
+      ],
+      "challengeIntro": [
+        "Three positions that come straight out of the lines in this lesson, from easiest to hardest. You play White each time.",
+        "If one feels too hard, go back and watch the line it comes from."
+      ],
+      "exercises": [
+        {
+          "fen": "rnbq1rk1/ppp1ppbp/3p2p1/7n/3P1B2/4PN1P/PPP1BPP1/RN1QK2R w KQ - 1 7",
+          "objective": "From the line against ...g6. Black's knight has just attacked your London bishop. You already prepared the answer.",
+          "line": ["f4h2"],
+          "hints": [["Black wants to trade the knight for your bishop.", "What did 6.h3 make room for?"]],
+          "notes": {
+            "0": "7.Bh2 keeps the bishop, and the knight on h5 is left out of play."
+          },
+          "wrong": {
+            "f4g5": "The bishop is safe for the moment, but Black can chase it with ...h6. There's a square where nobody can bother it.",
+            "f4g3": "Black can still trade there with ...Nxg3. One square further back is better."
+          },
+          "explain": "This is what 6.h3 was for. The bishop stays on its favourite diagonal from h2, looking at d6 and c7, and Black's knight will have to walk back to f6."
+        },
+        {
+          "fen": "r3kbnr/pp2pppp/1qn1b3/2pp4/3P1B2/1QP1P3/PP3PPP/RN2KBNR w KQkq - 3 6",
+          "objective": "From the early ...Qb6 line. Black developed the bishop to e6 and forgot about a pawn. Take it, and follow up correctly.",
+          "line": ["d4c5", "b6b3", "a2b3"],
+          "hints": [["Black's queen on b6 was protecting something, but it also faces your queen.", "The c5-pawn. Take it with a move that attacks the queen."], ["Take back. Which capture opens a file for your rook?"]],
+          "notes": {
+            "0": "6.dxc5 wins a pawn and attacks the queen on b6.",
+            "1": "7.axb3 takes back and opens the a-file. You are a pawn up."
+          },
+          "wrong": {
+            "b3b6": "That trades queens and opens the a-file for Black's rook. First look at what else you can take.",
+            "g1f3": "A healthy developing move, but there's a pawn to win."
+          },
+          "explain": "The queen can't take back on c5, because your queen on b3 would then take on b7. After the trade on b3, your next move is b4, which holds the extra pawn. In this line, always check c5 before you play a routine move."
+        },
+        {
+          "fen": "r1bq1rk1/p2n1ppp/1p2p3/2ppP3/8/2PBP1P1/PP1N1PP1/R2QK2R w KQ - 1 12",
+          "objective": "The attack the London dreams of. Black traded on g3, which opened the h-file for your rook, and has just moved the last defender away from the king. Break through.",
+          "line": ["d3h7", "g8h8", "h7d3"],
+          "accept": {
+            "1": ["h7b1", "h7c2", "h7e4", "h7f5", "h7g6"]
+          },
+          "hints": [["Which black piece used to protect h7?", "Your bishop can take on h7 with check, and the h1-rook protects it there."], ["Your rook and Black's king are on the same file, with only your own bishop between them.", "Move the bishop out of the way: the rook gives check by itself."]],
+          "notes": {
+            "0": "12.Bxh7+! The king can't take the bishop, because your rook on h1 protects it.",
+            "1": "The bishop steps aside and the rook gives check. Black has to give up the queen or get mated."
+          },
+          "wrong": {
+            "d1h5": "Strong, but it isn't a check, so Black gets a move. There's a move that gives no time at all.",
+            "f2f4": "That protects e5 and keeps a good position, but you can win right now."
+          },
+          "explain": "Black's only way to last is 13...Qh4, giving up the queen. After 13...Kg8 it's mate: 14.Rh8+! Kxh8 15.Qh5+ Kg8 16.Qh7#. Two things made this work: 7...Bxg3 8.hxg3 opened the h-file, and ...Nd7 removed the knight that guarded h7. Watch for it whenever Black takes on g3 and castles short."
         }
       ]
     },
@@ -609,6 +777,55 @@
             ["O-O", "White castles. The d2-bishop can go to f4 later, or stay to support Nc3."]
           ],
           "explain": "It's a normal Catalan with the bishops on d2 and e7. White plans Qc2 and Rd1, and maybe Bf4. Black plays ...c6 and ...Nbd7, or takes on c4 as in the Open Catalan."
+        }
+      ],
+      "challengeIntro": [
+        "Three positions that come straight out of the lines in this lesson, from easiest to hardest. You play White each time.",
+        "If one feels too hard, go back and watch the line it comes from."
+      ],
+      "exercises": [
+        {
+          "fen": "r1bqk2r/pppn1ppp/4pn2/3p4/1bPP4/6P1/PP1BPPBP/RN1QK1NR w KQkq - 4 6",
+          "objective": "From the bishop check. You blocked with 5.Bd2, and Black calmly developed a knight. What did Black overlook?",
+          "line": ["d2b4"],
+          "hints": [["5.Bd2 blocked the check, but it did something else too.", "Your bishop attacks the one that gave the check. Is it protected?"]],
+          "notes": {
+            "0": "6.Bxb4 wins a bishop for nothing."
+          },
+          "wrong": {
+            "g1f3": "Good development, but there's a free piece on the board.",
+            "c4d5": "A normal trade, but Black gets a second chance to save the bishop."
+          },
+          "explain": "Blocking a check with a piece that attacks the checker is always worth a look: Black has to spend a move on the bishop at once. That's why Black plays 5...Be7 or trades on d2."
+        },
+        {
+          "fen": "r1bq1rk1/2pnbppp/p3pn2/1p6/3P4/5NP1/PPQ1PPBP/RNB2RK1 w - - 2 10",
+          "objective": "From the Open Catalan. Black played 9...Nbd7 before putting a bishop on b7. Use the long diagonal.",
+          "line": ["f3e5", "d7e5", "g2a8"],
+          "hints": [["Your bishop on g2 would see all the way to a8 if one piece moved.", "Move the f3-knight to a square where it also looks at c6."], ["Black took the knight. What is the g2-bishop attacking now?"]],
+          "notes": {
+            "0": "10.Ne5! opens the bishop's diagonal to the rook on a8, and the knight eyes c6.",
+            "1": "11.Bxa8 takes the rook. You gave a knight for it."
+          },
+          "wrong": {
+            "b1c3": "Healthy development, but Black plays ...Bb7 and the chance is gone.",
+            "c1f4": "That attacks c7, but Black has time for ...Bb7. Something faster is available."
+          },
+          "explain": "In the Catalan the f3-knight is often a lid on the g2-bishop: every knight move can be a threat. Here Black can't protect everything, and you win a rook for a knight. It's why 9...Bb7 is the move to play."
+        },
+        {
+          "fen": "rnbq1rk1/p3bppp/4pn2/1p6/2pP4/5NP1/1PQ1PPBP/RNB2RK1 w - - 0 10",
+          "objective": "Another Open Catalan, but this time Black tried to keep the pawn with 7...b5 and 9...cxb5. One move makes two threats. Find it.",
+          "line": ["f3g5"],
+          "hints": [["One threat is down the long diagonal. Where could the other one be?", "Your queen on c2 looks at h7. Which knight move helps her and uncovers the bishop?"]],
+          "notes": {
+            "0": "10.Ng5! threatens mate on h7 and attacks the rook on a8 at the same time."
+          },
+          "wrong": {
+            "f3e5": "That uncovers the bishop too, but Black has time for ...Nd5 to block the diagonal. Add a second threat.",
+            "b1c3": "Natural, but it lets Black settle in and keep the pawn."
+          },
+          "explain": "Black can't stop Qxh7 mate and save the rook with one move. The same idea punishes many careless moves in the Open Catalan: when nothing stands on the diagonal between g2 and a8, look for a knight jump that comes with a threat."
         }
       ]
     },
@@ -1010,6 +1227,71 @@
           },
           "explain": "White has the two bishops. Black is solid and develops with ...Nf6, ...Nbd7 and ...Bd6 or ...Bb4. White usually plays d3 or d4 next and a push in the center later."
         }
+      ],
+      "challengeIntro": [
+        "Four positions, from easiest to hardest. You play Black each time. They all start from lines in this lesson.",
+        "If one feels too hard, go back and watch the line it comes from."
+      ],
+      "exercises": [
+        {
+          "fen": "r1bqkbnr/pp2pppp/2n5/3p4/3P4/2NB4/PPP2PPP/R1BQK1NR b KQkq - 3 5",
+          "objective": "From the Exchange line. White developed with 5.Nc3 instead of playing c3 with the pawn. What was 5.c3 for?",
+          "line": ["c6d4"],
+          "hints": [["Your knight on c6 is already attacking something.", "White's bishop on d3 stands between the queen and the d4-pawn."]],
+          "notes": {
+            "0": "5...Nxd4 wins a center pawn."
+          },
+          "wrong": {
+            "g8f6": "Natural, but first check whether White really protected everything.",
+            "e7e5": "Interesting, but there's something to take for free."
+          },
+          "explain": "The bishop on d3 blocks the queen's protection of d4, so the pawn needs help from c3 or Nf3. That's why White plays 5.c3 in the main line, even though it takes the knight's best square."
+        },
+        {
+          "fen": "rn1qkbnr/pp2pppp/2p3b1/7N/3P4/8/PPP2PPP/R1BQKBNR b KQkq - 4 6",
+          "objective": "From the Classical line. White jumped to h5 with the knight, hoping to trade it for your bishop. Win a piece.",
+          "line": ["d8a5", "c1d2", "a5h5"],
+          "hints": [["The knight on h5 looks protected by the queen on d1, but your bishop on g6 attacks h5 too.", "One queen move gives check and lines up along the fifth rank."], ["White has answered the check. Now count the attackers on h5."]],
+          "notes": {
+            "0": "6...Qa5+ checks the king and attacks the knight along the fifth rank.",
+            "1": "7...Qxh5 wins the knight. If White's queen takes back, your bishop takes the queen."
+          },
+          "wrong": {
+            "g6h5": "That is only a trade, because White's queen takes back. Add a second attacker with check.",
+            "g8f6": "Good development, but White then gets the trade on g6. There's a piece to win."
+          },
+          "explain": "The knight was attacked once and protected once. The check added a second attacker without giving White time to move the knight away. You've seen the same queen check in the Sicilian: with the c-pawn moved, ...Qa5+ is always available."
+        },
+        {
+          "fen": "r3kbnr/pp3ppp/1qn1p3/2ppPb2/3P1B2/2P2N2/PP2BPPP/RN1Q1RK1 b kq - 2 8",
+          "objective": "The Advance line, a few moves on. You have piled up on d4, and White has just developed the bishop from c1 to f4. What did it leave behind?",
+          "line": ["b6b2"],
+          "hints": [["The bishop on c1 had a job.", "Your queen on b6 looks at two pawns, d4 and one more."]],
+          "notes": {
+            "0": "8...Qxb2 wins a pawn."
+          },
+          "wrong": {
+            "c5d4": "A fair trade, but White just takes back. Something is free.",
+            "c5c4": "That closes the center and lets White off the hook."
+          },
+          "explain": "The queen on b6 attacks b2 as well as d4, so White's bishop can't leave c1 carelessly. Taking on b2 is often risky because the queen can get trapped. Here it's safe: if White attacks her with 9.Qb3, you simply trade queens."
+        },
+        {
+          "fen": "rnbqkbnr/pp3ppp/2p5/4P3/4P3/8/PPP3PP/RNBQKBNR b KQkq - 0 5",
+          "objective": "From the Fantasy, 3.f3. The line you learned plays the quiet 3...e6. Here you chose the sharper 3...dxe4 4.fxe4 e5, and White took the pawn. Punish it.",
+          "line": ["d8h4", "e1d2", "h4f4", "d2e1", "f4e4"],
+          "hints": [["With the f-pawn gone, White's king is missing its shield.", "Which check is possible along the diagonal from h4 to e1?"], ["Keep checking. Which check also attacks the e4-pawn?"], ["Take the pawn with check."]],
+          "notes": {
+            "0": "5...Qh4+ 6.g3 would lose the h1-rook after ...Qxe4+, so the king has to move.",
+            "1": "6...Qf4+ keeps the king running and attacks e4.",
+            "2": "7...Qxe4+ wins the pawn back, and White can no longer castle."
+          },
+          "wrong": {
+            "d8d1": "Trading queens wins nothing and leaves you a pawn down. Keep the queens on while White's king is open.",
+            "f8b4": "A check, but White blocks with c3 and your bishop has to move. Use the queen."
+          },
+          "explain": "3.f3 weakens the diagonal from e1 to h4, and 4...e5 is the move that takes advantage of it. White should develop with 5.Nf3 instead of taking. After your three checks the pawns are level and White's king has to live in the center."
+        }
       ]
     },
     {
@@ -1088,6 +1370,57 @@
             ["Nbd7", "The knight supports ...e5. On c6 it could be hit by d5."]
           ],
           "explain": "Black plays ...e5 next. This is usually a calmer game than the other two lines, because White's king is very safe."
+        }
+      ],
+      "challengeIntro": [
+        "Three positions that come straight out of the lines in this lesson, from easiest to hardest. You play Black each time.",
+        "If one feels too hard, go back and watch the line it comes from."
+      ],
+      "exercises": [
+        {
+          "fen": "rnbr2k1/ppp2pbp/5np1/4N3/2P1P3/2N5/PP2BPPP/R1B1K2R b KQ - 0 9",
+          "objective": "The question everyone asks about 6...e5: can't White just win the pawn? White traded on e5 and d8 and took it. Win it back.",
+          "line": ["f6e4", "c3e4", "g7e5"],
+          "hints": [["Your g7-bishop is aimed at the knight on e5, but your own knight is in the way.", "Move it with a capture."], ["The long diagonal is open now."]],
+          "notes": {
+            "0": "9...Nxe4! opens the bishop's diagonal and takes a pawn at the same time.",
+            "1": "10...Bxe5 takes the knight. The material is level again."
+          },
+          "wrong": {
+            "d8e8": "That attacks the knight too, but White can support it with f4. There's a cleaner way.",
+            "b8c6": "Trading knights leaves you a pawn down. Use the bishop on g7."
+          },
+          "explain": "This is why Black can play 6...e5 without fear. When your knight leaves f6, the g7-bishop attacks e5, so the two captures on e4 and e5 balance out. Learn this one by heart: it comes up in many King's Indian games."
+        },
+        {
+          "fen": "r1bq1rk1/ppp2pbp/2np1np1/4p3/2PPP3/2N2N2/PP1BBPPP/R2Q1RK1 b - - 3 8",
+          "objective": "From the Classical line. White developed the bishop to d2 instead of deciding what to do in the center. What does that bishop block?",
+          "line": ["e5d4", "c3b5", "f6e4"],
+          "hints": [["White's queen used to look down the d-file.", "Take on d4. White's f3-knight can't take back safely."], ["The c3-knight has gone to b5. What was it protecting?"]],
+          "notes": {
+            "0": "8...exd4 wins a pawn and attacks the c3-knight. If 9.Nxd4 Nxd4, White has lost a knight.",
+            "1": "9...Nxe4 takes a second pawn."
+          },
+          "wrong": {
+            "c6d4": "That wins a pawn too, but White gets active play after Be3. Take with the pawn, so it attacks the c3-knight.",
+            "c8g4": "A typical move, but White can now close the center with d5. Act at once."
+          },
+          "explain": "The d4-pawn is the point everything turns on in the King's Indian. As soon as White blocks the queen's view of it, ...exd4 works. That's why White usually plays 8.d5 and closes the center."
+        },
+        {
+          "fen": "rnbq1rk1/ppp2pbp/3p1np1/4p3/2PPP3/2NBBP2/PP4PP/R2QK1NR b KQ - 1 7",
+          "objective": "From the Sämisch. White developed the bishop to d3, which looks natural. You can play a move that seems to lose a knight.",
+          "line": ["f6g4", "f3g4", "e5d4"],
+          "hints": [["Your g7-bishop is blocked by your own knight and your own pawn. How can you open both at once?", "Jump to a square where the f3-pawn can take the knight."], ["The knight is gone and the diagonal is half open. Open the rest with a pawn fork."]],
+          "notes": {
+            "0": "7...Ng4! attacks the bishop on e3 and clears the way for your g7-bishop.",
+            "1": "8...exd4 forks the e3-bishop and the c3-knight. White can't save both."
+          },
+          "wrong": {
+            "e5d4": "Playable, but White takes back with the bishop and is fine. Prepare that capture with something stronger.",
+            "b8c6": "Good development, but White can close the center with d5. There's a tactic here."
+          },
+          "explain": "With the bishop on d3, White's queen no longer protects d4. After the pawn fork you win the piece back, and White is left with broken pawns and a king in the center while your bishop rules the long diagonal. The bishop on g7 is the piece to think about in every King's Indian."
         }
       ]
     },

@@ -608,6 +608,12 @@
     });
   }
 
+  // "Next" buttons sit below the board and the text: bring the top of the page
+  // (or, when the layout is stacked, the board) back into view, clear of the header.
+  function backUp() {
+    if (innerWidth > 1100) scrollTo(0, 0); else view.querySelector('.lesson-board').scrollIntoView();
+  }
+
   // ---- one lesson ----
   function lessonView(id, exIndex) {
     const { L } = content;
@@ -667,6 +673,7 @@
       hint(text, n, of) { $('.hint-text').textContent = `Hint ${n} of ${of}: ${text}`; },
       solved(x) {
         helped = helped || x.helped;
+        ui.update(x);
         $('.explain').hidden = false;
         $('.explain-text').textContent = x.ex.explain;
         const more = k < lesson.exercises.length - 1;
@@ -701,7 +708,7 @@
     });
     view.querySelector('.ex-next').addEventListener('click', e => {
       const act = e.target.closest('[data-act]'); if (!act) return;
-      if (act.dataset.act === 'nextex') { k += 1; start(); $('.objective').scrollIntoView({ block: 'nearest' }); }
+      if (act.dataset.act === 'nextex') { k += 1; start(); backUp(); }
       if (act.dataset.act === 'nextlesson') go('lessons/' + next.id);
     });
   }
@@ -930,8 +937,7 @@
       else if (a) {
         const onward = !!a.closest('.ex-next');    // asked first: the step change removes the button
         acts[a.dataset.act]();
-        // The next step starts from a button below the moves: bring the instructions (or, stacked, the board) back into view.
-        if (onward) { if (innerWidth > 1100) scrollTo(0, 0); else $('.lesson-board').scrollIntoView(); }
+        if (onward) backUp();
       }
       else if (m) { show(+m.dataset.ply); pause(); }
     });

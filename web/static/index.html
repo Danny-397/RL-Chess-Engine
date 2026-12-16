@@ -640,11 +640,11 @@ main:focus { outline: none; }
   .sq.bad::after { content: ""; position: absolute; inset: 0; background: rgba(208,122,104,.5); z-index: 1; }
   @media (max-width: 1100px) {
     .lesson, .puzzle { grid-template-columns: 1fr; grid-template-rows: none; row-gap: var(--s-5); }
-    .lesson-board, .puzzle-board { grid-row: auto; position: static; display: flex; justify-content: center; }
+    .lesson-board, .puzzle-board { grid-row: auto; position: static; display: flex; justify-content: center; scroll-margin-top: 68px; }
     .lesson-intro, .lesson-work, .puzzle-intro, .puzzle-work { grid-column: auto; max-width: 680px; margin: 0 auto; width: 100%; }
     .lesson-intro { order: -1; }
     .lesson.op-lesson { grid-template-rows: none; }
-    .op-lesson .lesson-board { grid-row: auto; scroll-margin-top: 68px; }
+    .op-lesson .lesson-board { grid-row: auto; }
     .op-more { grid-column: auto; max-width: 680px; margin: 0 auto; width: 100%; padding-top: var(--s-4); }
     .lesson-work, .puzzle-work { padding-top: 0; }
     .board-frame.learn-frame { --size: min(600px, calc(100vw - 2 * var(--s-6) - 2 * var(--pad))); }
