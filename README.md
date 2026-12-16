@@ -91,10 +91,11 @@ puzzles**: they show up on the Puzzles tab under *From your games*, kept in your
 grading rules are documented at the top of `web/static/review.js` and unit-tested in
 `tests/review_core.test.js`.
 
-The site also teaches the game. The **[Learn tab](https://rlchess.xyz/#learn)** has 29
-interactive lessons (beginner, intermediate and advanced ideas, plus seven openings as White
-and as Black: the Italian, Queen's Gambit, London, Catalan, Sicilian, Caro-Kann and King's
-Indian), open in any order and searchable. Each opening is split into its main variations,
+The site also teaches the game. The **[Learn tab](https://rlchess.xyz/#learn)** has 33
+interactive lessons (beginner, intermediate and advanced ideas; endgames, from mating with a
+lone queen or rook to king-and-pawn endings and the Lucena and Philidor rook endings; plus
+seven openings as White and as Black: the Italian, Queen's Gambit, London, Catalan, Sicilian,
+Caro-Kann and King's Indian), open in any order and searchable. Each opening is split into its main variations,
 31 lines in all: you watch a line with every move explained, play it along with arrows, then
 play it from memory. The Sicilian has eight lines, the Caro-Kann six and the Italian five,
 and every opening ends with challenge positions. The

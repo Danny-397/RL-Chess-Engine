@@ -43,7 +43,7 @@
   const art = (c, t) => (typeof pieceSrc === 'function' ? pieceSrc(c, t) : `static/pieces/${c}${t}.svg`);
   const uciOf = (m) => m.from + m.to + (m.promotion || '');
   const sleep = (ms) => new Promise(r => setTimeout(r, ms));
-  const LEVEL_NAMES = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced', openings: 'Openings', yours: 'From your games' };
+  const LEVEL_NAMES = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced', endgames: 'Endgames', openings: 'Openings', yours: 'From your games' };
 
   // ---------------------------------------------------------------------------
   // The board. Same markup and classes as the Play board (frame, engraved

@@ -3,7 +3,8 @@
     { "id": "beginner", "title": "Beginner", "blurb": "How the pieces move, what to do in the first moves, and how games are won." },
     { "id": "openings", "title": "Openings", "blurb": "Watch each opening played out, play it along with the board, then try it from memory. Main lines and the variations you'll meet most." },
     { "id": "intermediate", "title": "Intermediate", "blurb": "The tactics that decide most games, and the first positional rules." },
-    { "id": "advanced", "title": "Advanced", "blurb": "Structures, squares, plans and endgames: thinking beyond the next capture." }
+    { "id": "advanced", "title": "Advanced", "blurb": "Structures, squares, plans and endgames: thinking beyond the next capture." },
+    { "id": "endgames", "title": "Endgames", "blurb": "The finish: mating with a lone queen or rook, king-and-pawn endings, and the two rook-ending positions every player should know." }
   ],
   "lessons": [
     {
@@ -1871,33 +1872,6 @@
       ]
     },
     {
-      "id": "endgame-principles",
-      "level": "advanced",
-      "title": "Endgame principles",
-      "summary": "Activate the king, and win the opposition.",
-      "body": [
-        "In the endgame the king becomes a fighting piece. With fewer pieces left to attack it, it should march toward the center and the pawns.",
-        "In king-and-pawn endings, the opposition decides: two kings facing each other with one square between them, and the side not to move must give way.",
-        "With king and pawn against king, the winning method is to put your king in front of your pawn, not behind it."
-      ],
-      "exercises": [
-        {
-          "fen": "4k3/8/8/4K3/4P3/8/8/8 w - - 0 1",
-          "objective": "Win this king-and-pawn ending. Bring your king in front of the pawn.",
-          "line": ["e5e6"],
-          "accept": { "0": ["e5d6", "e5f6"] },
-          "hints": [["Your king should lead the pawn, not follow it.", "Step forward onto the sixth rank."]],
-          "wrong": {
-            "e5f5": "Kf5 stays level with the pawn. Step forward and take the opposition.",
-            "e5d5": "Kd5 stays level with the pawn. Step forward instead.",
-            "e5f4": "Retreating behind the pawn lets Black's king block it. Lead with the king."
-          },
-          "wrongDefault": "Your king should go in front of the pawn, onto the sixth rank.",
-          "explain": "Ke6 (or Kd6, Kf6) puts the king in front of the pawn. White's king escorts the pawn to e8, using the opposition to push Black's king aside. With the king behind the pawn, Black would blockade and draw."
-        }
-      ]
-    },
-    {
       "id": "advanced-mates",
       "level": "advanced",
       "title": "Advanced mating patterns",
@@ -1935,6 +1909,397 @@
           },
           "wrongDefault": "Look for a check that forces the rook onto g8.",
           "explain": "Qg8+! The king can't take because the knight on h6 guards g8, so ...Rxg8 is forced, and Nf7# is a smothered mate: the king is boxed in by its own rook and pawns."
+        }
+      ]
+    },
+    {
+      "id": "endgame-principles",
+      "level": "endgames",
+      "title": "Endgame principles",
+      "summary": "Activate the king, and win the opposition.",
+      "body": [
+        "In the endgame the king becomes a fighting piece. With fewer pieces left to attack it, it should march toward the center and the pawns.",
+        "In king-and-pawn endings, the opposition decides: two kings facing each other with one square between them, and the side not to move must give way.",
+        "With king and pawn against king, the winning method is to put your king in front of your pawn, not behind it."
+      ],
+      "exercises": [
+        {
+          "fen": "4k3/8/8/4K3/4P3/8/8/8 w - - 0 1",
+          "objective": "Win this king-and-pawn ending. Bring your king in front of the pawn.",
+          "line": ["e5e6"],
+          "accept": { "0": ["e5d6", "e5f6"] },
+          "hints": [["Your king should lead the pawn, not follow it.", "Step forward onto the sixth rank."]],
+          "wrong": {
+            "e5f5": "Kf5 stays level with the pawn. Step forward and take the opposition.",
+            "e5d5": "Kd5 stays level with the pawn. Step forward instead.",
+            "e5f4": "Retreating behind the pawn lets Black's king block it. Lead with the king."
+          },
+          "wrongDefault": "Your king should go in front of the pawn, onto the sixth rank.",
+          "explain": "Ke6 (or Kd6, Kf6) puts the king in front of the pawn. White's king escorts the pawn to e8, using the opposition to push Black's king aside. With the king behind the pawn, Black would blockade and draw."
+        }
+      ]
+    },
+    {
+      "id": "mate-queen",
+      "level": "endgames",
+      "title": "Checkmate with king and queen",
+      "summary": "Box the king in, bring your own king up, and never stalemate.",
+      "body": [
+        "King and queen against a lone king is always a win, but only if you know the method. The queen alone can't mate: it drives the enemy king to the edge, and then your own king has to come and help.",
+        "Use the queen to shrink the box the king can move in, keeping a knight's move away from it so it can never be attacked. Once the king is on the edge, stop checking and walk your king up.",
+        "The great danger is stalemate. When the defending king has no legal move and is not in check, the game is a draw. Before every queen move near the corner, count the king's squares: it must always have one left until the move that mates."
+      ],
+      "exercises": [
+        {
+          "fen": "7k/5K2/8/6Q1/8/8/8/8 w - - 0 1",
+          "objective": "Checkmate in one. Careful: one natural-looking move is stalemate.",
+          "line": [
+            "g5g7"
+          ],
+          "mate": true,
+          "hints": [
+            [
+              "Count Black's king moves first: your king already covers g7 and g8.",
+              "The queen can check along the h-file or from g7."
+            ]
+          ],
+          "wrong": {
+            "g5g6": "Qg6 is stalemate. Black's king has no square and is not in check, so the game is drawn. Give check instead."
+          },
+          "explain": "Qg7# is protected by the king. Any check that covers h7 works too: Qh6#, Qh5# or Qh4#. But Qg6, which looks so natural, takes away the last free square without giving check, and that is stalemate."
+        },
+        {
+          "fen": "2k5/8/K7/8/8/8/4Q3/8 w - - 0 1",
+          "objective": "Checkmate in two. Your first move is quiet: build the box.",
+          "line": [
+            "e2e7",
+            "c8b8",
+            "e7b7"
+          ],
+          "mate": true,
+          "hints": [
+            [
+              "Don't check yet. Take away the d-file and the seventh rank.",
+              "Your queen goes to e7."
+            ],
+            [
+              "Black's king had only one square. Now mate it with the queen, protected by your king."
+            ]
+          ],
+          "wrong": {
+            "e2c4": "Qc4+ chases the king to b8 or d8 and lets it out. Take squares away instead of checking.",
+            "e2e8": "Qe8+ drives the king to b7 or c7, back toward the middle. Build the box first."
+          },
+          "wrongDefault": "Keep the king on the edge: take away its squares on the seventh rank and the d-file.",
+          "notes": {
+            "0": "Qe7 leaves Black's king a single square, b8. It is not stalemate, because the king can still move."
+          },
+          "explain": "1.Qe7 is quiet: it takes the seventh rank and d8, so Black's king can only step to b8. Then 2.Qb7#, protected by the king on a6. Quiet queen moves that leave the king exactly one square are the heart of this mate."
+        },
+        {
+          "fen": "5k2/8/8/3K4/6Q1/8/8/8 w - - 0 1",
+          "objective": "Checkmate in two. The queen has done its job: bring the king.",
+          "line": [
+            "d5e6",
+            "f8e8",
+            "g4g8"
+          ],
+          "mate": true,
+          "hints": [
+            [
+              "The queen already holds the g-file. Which piece is missing from the attack?",
+              "Your king steps up to face Black's king."
+            ],
+            [
+              "Black's king is stuck on the back rank. Check it along the rank."
+            ]
+          ],
+          "wrong": {
+            "g4g7": "Qg7+ is protected by nothing: ...Kxg7. Bring your king first.",
+            "g4c8": "Qc8+ is check, but the king walks out to f7 or g7. Bring your king first so it covers those squares."
+          },
+          "wrongDefault": "Your queen is placed well. Walk your king up so it takes the seventh-rank squares.",
+          "notes": {
+            "0": "Ke6 takes d7, e7 and f7 away. Black's king can only shuffle along the back rank."
+          },
+          "explain": "1.Ke6 brings the king to face Black's: now it covers the whole seventh rank in front of the black king, and the queen covers the g-file. After 1...Ke8 (the only move) 2.Qg8# ends it, and so does 2.Qc8#."
+        },
+        {
+          "fen": "8/8/8/8/8/2Q2K2/8/3k4 w - - 0 1",
+          "objective": "Checkmate in two. A waiting move does it.",
+          "line": [
+            "c3b2",
+            "d1e1",
+            "b2e2"
+          ],
+          "mate": true,
+          "hints": [
+            [
+              "Black's king is on the edge. You want it to step to e1, under your king.",
+              "Take away c1, c2 and d2 with one quiet queen move."
+            ],
+            [
+              "Mate on e2, or along the first rank."
+            ]
+          ],
+          "wrongDefault": "Find a quiet queen move that leaves Black's king only e1. Then mate it there.",
+          "notes": {
+            "0": "Qb2 covers c1, c2 and d2. Black's only move is ...Ke1."
+          },
+          "explain": "1.Qb2 is a waiting move: Black's king can't go to c1, c2 or d2 (the queen) or to e2 (your king), so it has only e1. Then 2.Qe2#, protected by the king (2.Qc1# works too)."
+        }
+      ]
+    },
+    {
+      "id": "mate-rook",
+      "level": "endgames",
+      "title": "Checkmate with king and rook",
+      "summary": "The opposition, the waiting move, and the mate on the edge.",
+      "body": [
+        "King and rook against king is a win too, but slower than with a queen. The rook cuts the enemy king off along a rank or file, and that box is shrunk one line at a time.",
+        "The rook mates on the edge only when your king stands directly opposite the enemy king, with one square between them: the opposition. Then a rook check along the edge is mate, because your king covers the three squares in front.",
+        "When the kings are not yet opposite, a waiting move with the rook makes the enemy king step into the opposition, or your king walks across to meet it. Keep the rook far from the enemy king so it can't be attacked."
+      ],
+      "exercises": [
+        {
+          "fen": "4k3/8/4K3/8/8/8/8/R7 w - - 0 1",
+          "objective": "Checkmate in one. The kings are already in opposition.",
+          "line": [
+            "a1a8"
+          ],
+          "mate": true,
+          "hints": [
+            [
+              "Your king covers d7, e7 and f7.",
+              "The rook mates along the eighth rank."
+            ]
+          ],
+          "explain": "Ra8# is the basic rook mate: the kings face each other, so White's king covers the seventh rank, and the rook checks along the edge."
+        },
+        {
+          "fen": "8/8/2R5/k2K4/8/8/8/8 w - - 0 1",
+          "objective": "Checkmate in two. The rook holds the sixth rank: use your king.",
+          "line": [
+            "d5c4",
+            "a5a4",
+            "c6a6"
+          ],
+          "mate": true,
+          "hints": [
+            [
+              "Black's king is on the a-file edge. Your king should stand opposite it, two files away.",
+              "Your king steps to c4."
+            ],
+            [
+              "Now the kings are in opposition. Check along the a-file."
+            ]
+          ],
+          "wrong": {
+            "c6a6": "Ra6+ is check, but ...Kb4 escapes: your king isn't close enough yet.",
+            "c6c5": "Rc5+ chases the king to a4 or a6 and lets it out of the box."
+          },
+          "wrongDefault": "Bring your king so that it faces Black's across the b-file.",
+          "notes": {
+            "0": "Kc4 covers b5, b4 and b3. Black's king has only a4, straight into the opposition."
+          },
+          "explain": "1.Kc4 takes b3, b4 and b5, and the rook keeps the king off the sixth rank, so 1...Ka4 is forced. The kings now face each other on the fourth rank and 2.Ra6# is mate."
+        },
+        {
+          "fen": "8/8/8/8/8/R4K2/8/4k3 w - - 0 1",
+          "objective": "Checkmate in two. The kings are not quite opposite: make Black move into it.",
+          "line": [
+            "a3d3",
+            "e1f1",
+            "d3d1"
+          ],
+          "mate": true,
+          "hints": [
+            [
+              "Any check now lets the king out. Make a waiting move that keeps the box.",
+              "Your rook goes to d3: still cutting the king off, and out of reach."
+            ],
+            [
+              "Black had to step into the opposition. Mate on the first rank."
+            ]
+          ],
+          "wrong": {
+            "a3a1": "Ra1+ is check, but ...Kd2 escapes, because your king isn't opposite Black's.",
+            "f3e3": "Ke3 lets Black's king out to f1 and onward along the edge. Keep your king on f3 and wait with the rook."
+          },
+          "wrongDefault": "Make a rook move that keeps Black's king on the first rank and leaves it only f1.",
+          "notes": {
+            "0": "Rd3 takes away d1 and d2. Black's king must go to f1, in front of your king."
+          },
+          "explain": "1.Rd3 is a waiting move. Black's king can't go to d1 or d2 (the rook) or e2 and f2 (your king), so 1...Kf1 is forced, straight into the opposition, and 2.Rd1# is mate."
+        }
+      ]
+    },
+    {
+      "id": "king-pawn-endings",
+      "level": "endgames",
+      "title": "King and pawn endings",
+      "summary": "The square of the pawn, the opposition and key squares.",
+      "body": [
+        "Two ideas decide most king-and-pawn endings. The first is the square of the pawn: draw a square from the pawn to its promotion rank. If the defending king can step into that square, it catches the pawn.",
+        "The second is the opposition. When the kings face each other with one square between them, the side that has to move must give way. With king and pawn against king, the attacker wins if their king reaches the key squares two ranks in front of the pawn; the defender draws by taking the opposition to keep it out.",
+        "Whoever has the opposition decides the ending, so count it before you move. Sometimes the best king move is a sideways or backward one that takes the opposition."
+      ],
+      "exercises": [
+        {
+          "fen": "7k/8/8/p7/5K2/8/8/8 w - - 0 1",
+          "objective": "Catch Black's a-pawn before it queens.",
+          "line": [
+            "f4e4"
+          ],
+          "accept": {
+            "0": [
+              "f4e5",
+              "f4e3"
+            ]
+          },
+          "hints": [
+            [
+              "Draw the square of the pawn: from a5 down to a1, across to e1 and up to e5.",
+              "Your king must step into that square now: onto the e-file."
+            ]
+          ],
+          "wrong": {
+            "f4f3": "Kf3 stays outside the square: ...a4 and the pawn runs. Step onto the e-file.",
+            "f4f5": "Kf5 stays outside the square: ...a4 and the pawn runs. Step onto the e-file.",
+            "f4g3": "Kg3 moves away from the pawn. Step into its square."
+          },
+          "wrongDefault": "Count the moves: the pawn needs four to queen. Step into its square.",
+          "explain": "The pawn on a5 needs four moves to queen, so its square runs from a5 to a1, e1 and e5. Ke4 (or Ke3, Ke5) steps into it, and the king catches the pawn on its way down: ...a4 Kd4 a3 Kc3 a2 Kb2. Any other move is one tempo too slow."
+        },
+        {
+          "fen": "8/8/8/1k6/8/8/1PK5/8 w - - 0 1",
+          "objective": "Win: take the opposition.",
+          "line": [
+            "c2b3"
+          ],
+          "hints": [
+            [
+              "The kings are a knight's move apart. Put yours directly opposite Black's.",
+              "Kb3 makes Black move first."
+            ]
+          ],
+          "wrong": {
+            "c2c3": "Kc3 is answered by ...Kc5, and now Black has the opposition and keeps your king out. Draw.",
+            "c2d3": "Kd3 lets Black's king come to b4, in front of your pawn. Draw."
+          },
+          "wrongDefault": "Face Black's king with one square between you, so that Black has to give way.",
+          "explain": "1.Kb3 takes the opposition: the kings face each other on the b-file and Black must move. If ...Kc5, then Ka4 and your king reaches the key squares in front of the pawn (a4, b4, c4 for a pawn on b2); if ...Ka5, then Kc4. Either way the pawn queens."
+        },
+        {
+          "fen": "4k3/8/8/4K3/4P3/8/8/8 b - - 0 1",
+          "objective": "You're Black. Hold the draw: take the opposition.",
+          "line": [
+            "e8e7"
+          ],
+          "hints": [
+            [
+              "White wants to reach d6, e6 or f6. Keep its king out.",
+              "Face White's king with one square between you."
+            ]
+          ],
+          "wrong": {
+            "e8d7": "...Kd7 lets White's king go to f6, a key square, and the pawn queens.",
+            "e8f7": "...Kf7 lets White's king go to d6, a key square, and the pawn queens.",
+            "e8d8": "...Kd8 lets White's king go to e6 or f6 with the opposition. Lost.",
+            "e8f8": "...Kf8 lets White's king go to e6 or d6 with the opposition. Lost."
+          },
+          "explain": "1...Ke7 takes the opposition: the kings face each other on the e-file and White must give way. Whatever White does, Black's king answers by facing it again, and when the pawn advances, Black's king blocks it in front. With best play it is a draw."
+        }
+      ]
+    },
+    {
+      "id": "rook-endings",
+      "level": "endgames",
+      "title": "Rook endings: Lucena and Philidor",
+      "summary": "Build a bridge to win, defend from behind to draw.",
+      "body": [
+        "Rook endings are the most common endings of all, and most of them turn on two positions. Both have a rook and pawn against a rook.",
+        "The Lucena position is the win. Your pawn is on the seventh, your king in front of it, and the enemy king cut off. Bring your rook to the fourth rank, then step out with the king. When the checks come, the rook blocks them: this is called building a bridge.",
+        "The Philidor position is the draw. The defending rook holds the sixth rank (the third, from the defender's side) to keep the enemy king out. Once the pawn steps onto that rank, the king has no shelter left in front of it, so the rook drops to the back and checks from behind."
+      ],
+      "exercises": [
+        {
+          "fen": "1K6/1P2k3/8/8/3R4/8/8/r7 w - - 0 1",
+          "objective": "Lucena: the bridge is built. Free your king and block the checks.",
+          "line": [
+            "b8c7",
+            "a1c1",
+            "c7b6",
+            "c1b1",
+            "b6c6",
+            "b1c1",
+            "c6b5",
+            "c1b1",
+            "d4b4"
+          ],
+          "hints": [
+            [
+              "Your king is stuck in front of its own pawn. Step out, onto the c-file.",
+              "Kc7."
+            ],
+            [
+              "Walk down the board toward your rook, keeping close to the pawn.",
+              "Kb6."
+            ],
+            [
+              "Keep stepping toward your rook.",
+              "Kc6."
+            ],
+            [
+              "One more step: to the fifth rank.",
+              "Kb5."
+            ],
+            [
+              "Now the rook on the fourth rank blocks the check. That is the bridge.",
+              "Rb4."
+            ]
+          ],
+          "wrong": {
+            "d4b4": "Rb4 comes later. First get your king out from in front of the pawn: Kc7.",
+            "c7b8": "Back to b8 just repeats the position. Walk the king down toward your rook.",
+            "b6c7": "Back to c7 repeats. Keep walking the king toward your rook."
+          },
+          "wrongDefault": "Follow the plan: step out with the king, walk it toward the rook, and block the last check with Rb4.",
+          "notes": {
+            "0": "The king steps out. Black can only check it.",
+            "1": "The king walks down toward its rook, still guarding the pawn.",
+            "2": "Keep coming: the checks are running out.",
+            "3": "On b5 the king is one step from the rook on the fourth rank.",
+            "4": "The bridge: the rook blocks the check, and the pawn queens."
+          },
+          "explain": "The Lucena win: the king steps out to c7, walks down toward the rook while Black checks (Kb6, Kc6, Kb5), and the rook, waiting on the fourth rank, blocks the last check with Rb4. Black has no more checks and the pawn queens. That is why the rook went to the fourth rank first."
+        },
+        {
+          "fen": "4k3/R7/1r2P3/5K2/8/8/8/8 b - - 0 1",
+          "objective": "Philidor: you're Black. The pawn has reached e6. Hold the draw.",
+          "line": [
+            "b6b1"
+          ],
+          "accept": {
+            "0": [
+              "b6b2",
+              "b6b3",
+              "b6b4"
+            ]
+          },
+          "hints": [
+            [
+              "With the pawn on e6, White's king has no shelter from checks.",
+              "Drop your rook down the b-file, ready to check from behind."
+            ]
+          ],
+          "wrong": {
+            "e8d8": "...Kd8 lets White's king in: Kf6 and Black can't stop the mating threats and the pawn. Keep the king on e8 and use the rook.",
+            "e8f8": "...Kf8 lets White's king to f6 with mating threats. Keep the king on e8 and use the rook.",
+            "b6b5": "...Rb5+ is check from the side, and White's king walks up to f6 or e4 out of reach. Go to the back and check from behind."
+          },
+          "wrongDefault": "The rook's job on the sixth rank is done: the pawn is there now. Take it down the b-file to check from behind.",
+          "explain": "With the pawn on e6, White's king can no longer hide in front of it. 1...Rb1 (or anywhere far down the b-file) gets ready to check from behind: Kf6 Rf1+, Ke5 Re1+, and White's king can never escape the checks without leaving the pawn. That is the Philidor draw."
         }
       ]
     }
