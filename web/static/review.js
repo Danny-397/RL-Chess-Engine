@@ -31,9 +31,18 @@
 //     miss        the opponent had just made a mistake or blunder, and this
 //                 inaccuracy or mistake let the chance go
 //
+//   Key moments (every error, and every move that might be a Great or
+//   Brilliant) are then searched once more, one ply deeper, over just the
+//   top three moves and the move played, and graded on those deeper scores.
+//
 //   Accuracy per player uses the Lichess formula on the same win
 //   probabilities, averaged half arithmetic, half harmonic (so one blunder
 //   costs more than several small slips).
+//
+// After the review you can retry any error on the board ("Retry this move",
+// or "Practice mistakes" for one side), and save a player's mistakes as
+// puzzles: they appear on the Puzzles tab under "From your games", stored in
+// this browser only.
 //
 // If the server can't be reached, positions are searched in the browser with
 // the Play tab's material search instead (shallower, so the labels are rougher)
@@ -212,10 +221,12 @@
   const cache = new Map();          // depth|fen -> analysis
   let useLocal = false;             // set once the server fails; the rest of the game is searched here
 
-  async function serverAnalyse(fen, depth, signal) {
+  async function serverAnalyse(fen, depth, signal, moves) {
+    const body = { fen, top_n: 256, depth };
+    if (moves) body.moves = moves;
     const r = await fetch(apiBase() + '/analyze', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, signal,
-      body: JSON.stringify({ fen, top_n: 256, depth }),
+      body: JSON.stringify(body),
     });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const d = await r.json();
@@ -262,6 +273,21 @@
     }
     cache.set((useLocal ? 'L' : 'S') + depth + '|' + fen, out);
     return out;
+  }
+
+  // A deeper look at a few candidate moves (server only). Null if it fails:
+  // the first-pass grade then simply stands.
+  async function deepAnalyse(fen, depth, moves, signal) {
+    const key = 'D' + depth + '|' + fen + '|' + moves.join(',');
+    if (cache.has(key)) return cache.get(key);
+    try {
+      const out = await serverAnalyse(fen, depth, signal, moves);
+      cache.set(key, out);
+      return out;
+    } catch (e) {
+      if (signal && signal.aborted) throw e;
+      return null;
+    }
   }
 
   // ------------------------------- grading -------------------------------
@@ -331,9 +357,12 @@
       const out = { ply: i, p, mover, opp, label: null, best: null, played: null, accuracy: null };
       moves.push(out);
       if (!A || A.gameOver || !A.ranked.length) return;
-      const best = A.ranked[0], alt = A.ranked.find(r => r.uci !== p.uci) || null;   // best move other than the one played
-      const raw = A.ranked.find(r => r.uci === p.uci);
+      // Scores to grade on: the deeper re-check where there is one, else the first pass.
+      const R = A.deep && A.deep.find(r => r.uci === p.uci) ? A.deep : A.ranked;
+      const best = R[0], alt = R.find(r => r.uci !== p.uci) || null;   // best move other than the one played
+      const raw = R.find(r => r.uci === p.uci);
       if (!raw) return;
+      out.full = A.ranked; out.deepList = R === A.deep ? A.deep : null;
       const played = adj[i] ? Object.assign({}, raw, adj[i]) : raw;
       out.hindsight = !!adj[i];
       const prev = moves[i - 1];
@@ -482,14 +511,50 @@
     if (myRun !== run) return;                             // cancelled or superseded
     prog.hidden = true; $('rvGo').disabled = false;
     if (failed) { setError(signal.aborted ? '' : 'The engine couldn\u2019t analyse this game: ' + failed.message); return; }
+
+    // Second pass: re-check the key moments one ply deeper, on the top three
+    // moves and the one played. Errors, and possible Great or Brilliant moves.
+    let rechecked = 0;
+    const deepDepth = depth + 1;
+    if (!useLocal) {
+      const first = buildReview(g, analyses, book, names);
+      const keys = first.moves.filter(m => m.label && (ERRORS.includes(m.label) || m.label === 'great' || m.label === 'brilliant'));
+      if (keys.length) {
+        let k = 0, kd = 0;
+        prog.hidden = false; $('rvGo').disabled = true;
+        const tick2 = () => {
+          $('rvBar').style.width = Math.round(100 * kd / keys.length) + '%';
+          $('rvProgText').textContent = `Double-checking ${keys.length} key moment${keys.length > 1 ? 's' : ''} at depth ${deepDepth}: ${kd} done\u2026`;
+        };
+        tick2();
+        const worker2 = async () => {
+          while (k < keys.length && myRun === run) {
+            const m = keys[k++], A = analyses[m.ply];
+            const cands = [...new Set(A.ranked.slice(0, 3).map(r => r.uci).concat(m.p.uci))];
+            let d = null;
+            try { d = await deepAnalyse(m.p.fenBefore, deepDepth, cands, signal); } catch (e) { return; }
+            if (d && !d.gameOver && d.ranked.length) { A.deep = d.ranked; rechecked++; }
+            kd++; if (myRun === run) tick2();
+          }
+        };
+        await Promise.all(Array.from({ length: 4 }, worker2));
+        if (myRun !== run) return;
+        prog.hidden = true; $('rvGo').disabled = false;
+      }
+    }
+
     game = g;
+    exitRetry(false);
     review = buildReview(g, analyses, book, names);
     $('rvEngineNote').textContent = useLocal
       ? 'The engine server couldn\u2019t be reached, so this was analysed in your browser at depth 2. Labels are rougher than usual.'
-      : `Analysed by the classical alpha-beta engine at depth ${depth}, every legal move scored.`;
+      : `Analysed by the classical alpha-beta engine at depth ${depth}, every legal move scored` +
+        (rechecked ? `; ${rechecked} key moment${rechecked > 1 ? 's' : ''} re-checked at depth ${deepDepth}.` : '.');
+    $('rvSaved').textContent = '';
     showStage('result');
     renderSummary();
     renderMoveList();
+    updateTools();
     goTo(0);
     section.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
@@ -573,7 +638,8 @@
     box.className = 'rv-coach' + (m.label ? ' rv-' + m.label : '');
     box.innerHTML = `<p class="rv-coach-head">${L ? `<span class="rv-badge inline rv-${m.label}">${L.icon}</span>${esc(L.name)}` : 'Not graded'}` +
       `<span class="rv-coach-eval">${e.final ? esc(e.final) : esc(fmtEval(e.cp, e.mate) || '0.0')}</span></p>` +
-      `<p class="rv-coach-text">${m.text}</p>`;
+      `<p class="rv-coach-text">${m.text}</p>` +
+      (ERRORS.includes(m.label) && m.best ? '<div class="rv-retry-actions"><button class="btn ghost" data-act="retry">Retry this move</button></div>' : '');
   }
 
   function renderSummary() {
@@ -647,6 +713,7 @@
 
   function goTo(n) {
     if (!review) return;
+    if (retry) exitRetry(false);
     ply = Math.max(0, Math.min(game.plies.length, n));
     renderBoard();
     highlightMoveList();
@@ -674,12 +741,212 @@
     return head + '\n\n' + body + '\n';
   }
 
+  // ------------------------------- retry -------------------------------
+  // Grade any move in a reviewed position the way the review graded the game
+  // move: against the deeper re-check if this position had one, else the
+  // first pass. Good or better counts as finding it.
+  const OK = ['best', 'excellent', 'good'];
+  function judge(m, uci) {
+    const deep = m.deepList && m.deepList.find(r => r.uci === uci);
+    const list = deep ? m.deepList : m.full;
+    const r = deep || (m.full || []).find(x => x.uci === uci);
+    if (!r) return null;
+    const loss = Math.max(0, list[0].wp - r.wp);
+    const label = loss <= 1e-9 ? 'best' : loss < T.excellent ? 'excellent' : loss < T.good ? 'good'
+      : loss < T.inaccuracy ? 'inaccuracy' : loss < T.mistake ? 'mistake' : 'blunder';
+    return { r, loss, label };
+  }
+  const isFound = (m, uci) => { const j = uci !== m.p.uci && judge(m, uci); return !!(j && OK.includes(j.label)); };
+  const article = w => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w;
+  const moveLabel = m => `${Math.ceil((m.ply + 1) / 2)}${m.p.color === 'w' ? '.' : '…'} ${m.p.san}`;
+  // Why the engine's move is good, in plain words (used by retry and puzzles).
+  function bestReason(m) {
+    if (!m.best) return '';
+    if (m.best.mate > 0) return `It forces mate in ${m.best.mate}.`;
+    const mv = playUci(m.p.fenBefore, m.best.uci);
+    if (mv && mv.captured) return `It wins the ${PIECE_NAME[mv.captured]}.`;
+    if (mv && /\+$/.test(mv.san)) return 'It gives check and keeps the initiative.';
+    return '';
+  }
+  function allowsReason(m) {
+    const r = m.reply;
+    if (!r) return '';
+    if (r.mate > 0) return `it let ${m.opp} force mate in ${r.mate}, starting with ${r.san}`;
+    if (r.captured && PIECE_VAL[r.captured] >= 3) return `it let ${m.opp} win the ${PIECE_NAME[r.captured]} with ${r.san}`;
+    if (r.wp >= 0.85) return `after ${r.san}, ${m.opp} was winning`;
+    return '';
+  }
+
+  let retry = null, rb = null;
+  const errorsOf = c => review.moves.filter(m => ERRORS.includes(m.label) && m.best && (!c || m.p.color === c));
+  const bottomColor = () => (orientation === 'white' ? 'w' : 'b');
+  function practiceColor() { const c = bottomColor(); return errorsOf(c).length ? c : null; }
+
+  function enterRetry(m, practice) {
+    if (!window.Learn || !Learn.Board) return;
+    if (!rb) rb = new Learn.Board($('rvRetryHost'), { onMove: mv => onRetryMove(mv) });
+    retry = { m, tries: 0, hint: 0, solved: false, practice: practice != null ? practice : !!(retry && retry.practice) };
+    $('rvBoardRow').hidden = true; $('rvRetryHost').hidden = false;
+    rb.load(m.p.fenBefore, m.p.color);
+    if (m.ply > 0) { const pp = game.plies[m.ply - 1]; rb.last = { from: pp.from, to: pp.to }; }
+    rb.setLocked(false); rb.render();
+    ply = m.ply + 1;                                       // highlight the game move being retried
+    highlightMoveList(); renderGraphCursor();
+    const r = $('rvRetryHost').getBoundingClientRect();
+    if (r.top < 0 || r.bottom > innerHeight) $('rvRetryHost').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    $('rvPly').textContent = 'Retry: ' + moveLabel(m);
+    renderRetryCoach('', '');
+  }
+  function exitRetry(show) {
+    if (!retry) return;
+    const m = retry.m;
+    retry = null;
+    $('rvRetryHost').hidden = true; $('rvBoardRow').hidden = false;
+    if (show) goTo(m.ply + 1);
+  }
+  function renderRetryCoach(kind, msg) {
+    const m = retry.m, L = LABELS[m.label];
+    const others = errorsOf(retry.practice ? practiceColor() : null).length > 1;
+    const box = $('rvCoach');
+    box.className = 'rv-coach rv-retry rv-' + m.label + (kind ? ' ' + kind : '');
+    box.innerHTML = `<p class="rv-coach-head"><span class="rv-badge inline rv-${m.label}">${L.icon}</span>Retry ${esc(moveLabel(m))}</p>` +
+      `<p class="rv-coach-text">${msg || `In the game, ${esc(m.mover)} played <strong>${esc(m.p.san)}</strong>, ${article(L.name.toLowerCase())}. Find a better move for ${m.p.color === 'w' ? 'White' : 'Black'}.`}</p>` +
+      `<div class="rv-retry-actions">` +
+      (retry.solved ? '' : '<button class="btn ghost" data-act="hint">Hint</button><button class="btn ghost" data-act="answer">Show answer</button>') +
+      (others ? `<button class="btn${retry.solved ? ' primary' : ' ghost'}" data-act="nextmistake">Next mistake</button>` : '') +
+      '<button class="btn ghost" data-act="exit">Back to review</button></div>';
+  }
+  function onRetryMove(mv) {
+    if (!retry || retry.solved) return;
+    const m = retry.m, uci = mv.from + mv.to + (mv.promotion || '');
+    const bestSan = esc(m.best.san), san = esc(mv.san);
+    if (isFound(m, uci)) {
+      retry.solved = true;
+      rb.mark(mv.to, 'good'); rb.setLocked(true);
+      if (uci !== m.best.uci) rb.showArrow(m.best.uci.slice(0, 2), m.best.uci.slice(2, 4)); else rb.render();
+      const j = judge(m, uci);
+      renderRetryCoach('good', uci === m.best.uci
+        ? `<strong>${san}</strong> is the engine’s move. ${esc(bestReason(m))}`
+        : `<strong>${san}</strong> works too (${LABELS[j.label].name.toLowerCase()}). The engine’s move was <strong>${bestSan}</strong>. ${esc(bestReason(m))}`);
+      return;
+    }
+    retry.tries++;
+    rb.mark(mv.to, 'bad'); rb.setLocked(true); rb.render();
+    const j = judge(m, uci);
+    const why = uci === m.p.uci ? `<strong>${san}</strong> is the move from the game.`
+      : `<strong>${san}</strong> would be ${article(LABELS[j ? j.label : 'mistake'].name.toLowerCase())} too.`;
+    renderRetryCoach('bad', why + (retry.tries >= 2 && !retry.hint ? ' Stuck? Try a hint.' : ' Try again.'));
+    setTimeout(() => {
+      if (!retry || retry.m !== m || retry.solved) return;
+      rb.undo();
+      if (m.ply > 0) { const pp = game.plies[m.ply - 1]; rb.last = { from: pp.from, to: pp.to }; }
+      rb.clearMarks(); rb.setLocked(false); rb.render();
+    }, 950);
+  }
+  function retryHint() {
+    const m = retry.m;
+    if (retry.hint >= 1) return retryAnswer();
+    retry.hint = 1;
+    const mv = playUci(m.p.fenBefore, m.best.uci);
+    rb.clearMarks(); rb.mark(m.best.uci.slice(0, 2), 'hintsq'); rb.render();
+    renderRetryCoach('', `Look at your ${PIECE_NAME[mv.piece]} on ${m.best.uci.slice(0, 2)}.` +
+      (mv.captured ? ' The best move is a capture.' : /\+$/.test(mv.san) ? ' The best move gives check.' : ''));
+  }
+  function retryAnswer() {
+    const m = retry.m;
+    retry.solved = true;
+    rb.load(m.p.fenBefore, m.p.color);
+    rb.play(m.best.uci);
+    rb.showArrow(m.best.uci.slice(0, 2), m.best.uci.slice(2, 4));
+    rb.setLocked(true);
+    const allows = allowsReason(m);
+    renderRetryCoach('', `The engine’s move was <strong>${esc(m.best.san)}</strong>. ${esc(bestReason(m))}` +
+      (allows ? ` In the game, ${esc(m.p.san)} went wrong because ${esc(allows)}.` : ''));
+  }
+  function nextMistake() {
+    const list = errorsOf(retry && retry.practice ? practiceColor() : null);
+    if (!list.length) return exitRetry(true);
+    const i = retry ? list.indexOf(retry.m) : -1;
+    enterRetry(list[(i + 1) % list.length]);
+  }
+
+  // ------------------------------- saving puzzles -------------------------------
+  // One-move puzzles in the Puzzles tab's own format (static/learn/puzzles.json),
+  // kept in this browser. learn.js lists them under "From your games".
+  const MINE_KEY = 'rlchess.mypuzzles.v1';
+  function loadMine() { try { return JSON.parse(localStorage.getItem(MINE_KEY) || '[]') || []; } catch (e) { return []; } }
+  function hashId(str) { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0; return 'my-' + h.toString(36); }
+  function toPuzzle(m) {
+    const best = m.best.uci;
+    const good = (m.full || []).map(r => r.uci).filter(u => u !== best && isFound(m, u));
+    const mv = playUci(m.p.fenBefore, best);
+    const side = m.p.color === 'w' ? 'White' : 'Black', L = LABELS[m.label].name.toLowerCase();
+    const allows = allowsReason(m);
+    const prev = m.ply > 0 ? game.plies[m.ply - 1] : null;
+    const date = (game.headers.Date || '').replace(/\?+/g, '').replace(/\.+$/, '');
+    return {
+      id: hashId(m.p.fenBefore + best), level: 'yours', mine: true, themes: [LABELS[m.label].name],
+      fen: m.p.fenBefore, line: [best], accept: good.length ? { 0: good } : undefined,
+      last: prev ? { from: prev.from, to: prev.to } : undefined,
+      prompt: `${side} to move. In your game, ${m.p.san} was ${article(L)}. Find a better move.`,
+      hints: [[`Look at the ${PIECE_NAME[mv.piece]} on ${best.slice(0, 2)}.` +
+        (mv.captured ? ' The answer is a capture.' : /\+$/.test(mv.san) ? ' The answer gives check.' : '')]],
+      wrong: { [m.p.uci]: `That's the move from your game, ${article(L)}.` },
+      wrongDefault: 'That isn’t one of the good moves here. Try again.',
+      explain: [`${m.best.san} was the engine's move.`, bestReason(m), allows ? `In the game, ${m.p.san} went wrong because ${allows}.` : '']
+        .filter(Boolean).join(' '),
+      source: `${names.w} vs ${names.b}${date ? ', ' + date : ''}, move ${moveLabel(m)}`,
+      added: Date.now(),
+    };
+  }
+  function puzzleCandidates() {
+    const c = bottomColor();
+    return review.moves.filter(m => ['mistake', 'miss', 'blunder'].includes(m.label) && m.best && m.p.color === c);
+  }
+  function saveMistakes() {
+    const list = puzzleCandidates();
+    if (!list.length) return;
+    const mine = loadMine(), have = new Set(mine.map(p => p.id));
+    let added = 0;
+    list.forEach(m => { const pz = toPuzzle(m); if (!have.has(pz.id)) { mine.push(pz); have.add(pz.id); added++; } });
+    try { localStorage.setItem(MINE_KEY, JSON.stringify(mine)); }
+    catch (e) { $('rvSaved').textContent = 'Your browser didn’t allow saving (private browsing?).'; return; }
+    if (window.Learn && Learn.syncMine) Learn.syncMine();
+    $('rvSaved').innerHTML = (added ? `Saved ${added} puzzle${added > 1 ? 's' : ''}. ` : 'These are already saved. ') +
+      '<a class="text-link" href="#puzzles" id="rvOpenMine">Open your puzzles</a>';
+    $('rvOpenMine').addEventListener('click', () => { if (window.Learn && Learn.syncMine) Learn.syncMine(true); });
+  }
+  function updateTools() {
+    const pc = practiceColor(), n = errorsOf(pc).length;
+    $('rvPractice').hidden = !n;
+    $('rvPractice').textContent = pc ? `Practise ${names[pc]}'s mistakes (${n})` : `Practise mistakes (${n})`;
+    const k = puzzleCandidates().length, c = bottomColor();
+    $('rvSave').hidden = !k;
+    $('rvSave').textContent = `Save ${names[c]}'s mistakes as puzzles (${k})`;
+  }
+
   // ------------------------------- wiring -------------------------------
   $('rvGo').onclick = () => start($('rvText').value);
   $('rvSample').onclick = () => { $('rvText').value = SAMPLE; start(SAMPLE); };
   $('rvCancel').onclick = cancel;
   $('rvNew').onclick = () => { cancel(); showStage('input'); $('rvText').focus(); };
-  $('rvFlip').onclick = () => { orientation = orientation === 'white' ? 'black' : 'white'; renderBoard(); };
+  $('rvFlip').onclick = () => {
+    orientation = orientation === 'white' ? 'black' : 'white';
+    if (retry) exitRetry(false);
+    renderBoard(); updateTools();
+  };
+  $('rvPractice').onclick = () => { const l = errorsOf(practiceColor()); if (l.length) enterRetry(l[0], true); };
+  $('rvSave').onclick = saveMistakes;
+  $('rvCoach').addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const act = b.dataset.act;
+    if (act === 'retry') { const m = review.moves[ply - 1]; if (m) enterRetry(m, false); }
+    else if (!retry) return;
+    else if (act === 'hint') retryHint();
+    else if (act === 'answer') retryAnswer();
+    else if (act === 'nextmistake') nextMistake();
+    else if (act === 'exit') exitRetry(true);
+  });
   $('rvFirst').onclick = () => goTo(0);
   $('rvPrev').onclick = () => goTo(ply - 1);
   $('rvNext').onclick = () => goTo(ply + 1);
@@ -698,7 +965,7 @@
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); start($('rvText').value); }
   });
   document.addEventListener('keydown', e => {
-    if (!section.classList.contains('active') || $('rvResult').hidden) return;
+    if (!section.classList.contains('active') || $('rvResult').hidden || retry) return;
     const tag = (e.target.tagName || '').toLowerCase();
     if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
     if (e.key === 'ArrowLeft') goTo(ply - 1);
@@ -710,5 +977,6 @@
     e.preventDefault();
   });
 
-  root.Review = { start, core: Core, _parse: parseGame, _annotated: () => (review ? annotatedPgn() : '') };
+  root.Review = { start, core: Core, _parse: parseGame, _annotated: () => (review ? annotatedPgn() : ''),
+    _retry: i => enterRetry(review.moves[i], false), _save: saveMistakes, _found: (i, uci) => isFound(review.moves[i], uci) };
 })(typeof window !== 'undefined' ? window : globalThis);

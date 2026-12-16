@@ -9,7 +9,7 @@ from web import server
 def test_depth_and_top_n_are_capped(monkeypatch):
     seen = {}
     monkeypatch.setattr(search, "analyze",
-                        lambda board, depth, top_n: seen.update(depth=depth, top_n=top_n) or {})
+                        lambda board, depth, top_n, **kw: seen.update(depth=depth, top_n=top_n) or {})
     server._analyse(server.PositionRequest(fen=chess.STARTING_FEN, depth=50, top_n=10_000))
     assert seen == {"depth": server._MAX_DEPTH, "top_n": server._MAX_TOP_N}
     server._analyse(server.PositionRequest(fen=chess.STARTING_FEN, depth=-3, top_n=0))
@@ -18,7 +18,7 @@ def test_depth_and_top_n_are_capped(monkeypatch):
 
 def test_the_ui_depths_pass_through_unchanged(monkeypatch):
     seen = []
-    monkeypatch.setattr(search, "analyze", lambda board, depth, top_n: seen.append(depth) or {})
+    monkeypatch.setattr(search, "analyze", lambda board, depth, top_n, **kw: seen.append(depth) or {})
     for depth in (2, 3, 4):
         server._analyse(server.PositionRequest(fen=chess.STARTING_FEN, depth=depth))
     assert seen == [2, 3, 4]
@@ -47,3 +47,16 @@ def test_mate_in_reads_the_score_encoding():
     assert search.mate_in(search._MATE - 3) == 2      # mates on its second move
     assert search.mate_in(-(search._MATE - 2)) == -1  # is mated after one reply
     assert search.mate_in(350.0) is None
+
+
+def test_moves_restricts_the_root_search():
+    from fastapi.testclient import TestClient
+    client = TestClient(server.app)
+    r = client.post("/analyze", json={"fen": chess.STARTING_FEN, "depth": 2, "top_n": 256, "moves": ["e2e4", "a2a3"]})
+    assert r.status_code == 200
+    assert sorted(s["uci"] for s in r.json()["suggestions"]) == ["a2a3", "e2e4"]
+    # Illegal, malformed or too many moves are a 400, not a crash.
+    assert client.post("/analyze", json={"fen": chess.STARTING_FEN, "moves": ["e2e5"]}).status_code == 400
+    assert client.post("/analyze", json={"fen": chess.STARTING_FEN, "moves": ["zz"]}).status_code == 400
+    assert client.post("/analyze", json={"fen": chess.STARTING_FEN, "moves": []}).status_code == 400
+    assert client.post("/analyze", json={"fen": chess.STARTING_FEN, "moves": ["e2e4"] * 9}).status_code == 400

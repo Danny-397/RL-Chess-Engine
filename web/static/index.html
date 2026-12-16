@@ -812,14 +812,27 @@ main:focus { outline: none; }
   .rv-summary .rv-accrow td { font-weight: 700; color: var(--brass); font-size: 16px; }
   .rv-tools { display: flex; flex-wrap: wrap; gap: var(--s-2); }
   .rv-tools .btn { height: 36px; font-size: 13px; padding: 0 14px; }
+  /* retry: the Learn board stands in for the review board, same size */
+  .rv-retry-host { padding-left: 28px; }
+  .rv-retry-host[hidden], .board-row[hidden] { display: none; }
+  .rv-board-col .board-frame.learn-frame { --pad: 26px;
+    --size: min(600px, calc(100vh - 290px), calc(min(100vw, 1320px) - 2 * var(--s-6) - 400px - var(--s-7) - 2 * var(--pad) - 30px)); }
+  .rv-retry-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-3); }
+  .rv-retry-actions .btn { height: 34px; font-size: 13px; padding: 0 12px; }
+  .rv-coach.rv-retry.good { border-left-color: var(--good); }
+  .rv-coach.rv-retry.bad { border-left-color: var(--bad); }
+  .rv-practice-tools .btn { white-space: normal; height: auto; min-height: 36px; padding: 6px 14px; text-align: left; }
+  .rv-saved { margin: calc(-1 * var(--s-3)) 0 0; font-size: 13.5px; color: var(--ink-2); }
+  .rv-saved:empty { display: none; }
   @media (max-width: 1100px) {
     .rv-result { grid-template-columns: 1fr; justify-items: center; }
     .rv-side { width: 100%; max-width: 640px; }
-    .board-frame.review-frame { --size: min(600px, calc(100vw - 2 * var(--s-6) - 2 * var(--pad) - 30px)); }
+    .board-frame.review-frame, .rv-board-col .board-frame.learn-frame { --size: min(600px, calc(100vw - 2 * var(--s-6) - 2 * var(--pad) - 30px)); }
   }
   @media (max-width: 640px) {
     .board-frame.review-frame { --pad: 15px; --size: calc(100vw - 32px - 30px - 22px); }
-    .rv-player, .rv-nav { padding-left: 0; }
+    .rv-player, .rv-nav, .rv-retry-host { padding-left: 0; }
+    .rv-board-col .board-frame.learn-frame { --pad: 15px; --size: calc(100vw - 32px - 2 * var(--pad)); }
     .rv-depth { margin-left: 0; }
     .banner-actions .btn { padding: 0 10px; }
   }
@@ -1060,7 +1073,7 @@ main:focus { outline: none; }
       <div class="rv-result" id="rvResult" hidden>
         <div class="rv-board-col">
           <div class="rv-player" id="rvTop"></div>
-          <div class="board-row">
+          <div class="board-row" id="rvBoardRow">
             <div class="evalbar-vert" id="rvEvalBar" title="Evaluation after this move, from White's side">
               <div class="evalw" id="rvEvalW" style="height:50%"></div>
               <div class="mid"></div>
@@ -1075,6 +1088,7 @@ main:focus { outline: none; }
               </div>
             </div>
           </div>
+          <div class="rv-retry-host" id="rvRetryHost" hidden></div>
           <div class="rv-player" id="rvBottom"></div>
           <div class="rv-nav">
             <button class="btn ghost" id="rvFirst" aria-label="Start">&#x23EE;</button>
@@ -1100,8 +1114,13 @@ main:focus { outline: none; }
             <p class="rv-meta" id="rvMeta"></p>
             <table class="data-table rv-summary" id="rvSummary"></table>
           </div>
+          <div class="rv-tools rv-practice-tools">
+            <button class="btn primary" id="rvPractice" hidden>Practise mistakes</button>
+            <button class="btn ghost" id="rvSave" hidden>Save mistakes as puzzles</button>
+          </div>
+          <p class="rv-saved" id="rvSaved" aria-live="polite"></p>
           <div class="rv-tools">
-            <button class="btn primary" id="rvNew">New review</button>
+            <button class="btn ghost" id="rvNew">New review</button>
             <button class="btn ghost" id="rvFlip">Flip board</button>
             <button class="btn ghost" id="rvCopy">Copy annotated PGN</button>
           </div>
@@ -1699,7 +1718,7 @@ const OPENINGS = {
   'e4': "King's Pawn", 'e4 e5': 'Open Game', 'e4 e5 Nf3': "King's Knight",
   'e4 e5 Nf3 Nc6 Bb5': 'Ruy López', 'e4 e5 Nf3 Nc6 Bc4': 'Italian Game',
   'e4 e5 Nf3 Nc6 Bc4 Bc5': 'Giuoco Piano', 'e4 e5 Nf3 Nc6 Bc4 Nf6': 'Two Knights',
-  'e4 e5 Nf3 Nf6': 'Petrov Defense', 'e4 e5 Nf3 Nc6 d4': 'Scotch Game',
+  'e4 e5 Nf3 d6': 'Philidor Defense', 'e4 e5 Nf3 Nf6': 'Petrov Defense', 'e4 e5 Nf3 Nc6 d4': 'Scotch Game',
   'e4 e5 Bc4': "Bishop's Opening", 'e4 e5 Nc3': 'Vienna Game', 'e4 e5 f4': "King's Gambit",
   'e4 c5': 'Sicilian Defense', 'e4 c5 Nf3 d6': 'Sicilian', 'e4 c5 Nf3 Nc6': 'Sicilian',
   'e4 c5 Nc3': 'Closed Sicilian', 'e4 c5 c3': 'Sicilian, Alapin',
