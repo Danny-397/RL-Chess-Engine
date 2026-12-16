@@ -43,7 +43,7 @@
   const art = (c, t) => (typeof pieceSrc === 'function' ? pieceSrc(c, t) : `static/pieces/${c}${t}.svg`);
   const uciOf = (m) => m.from + m.to + (m.promotion || '');
   const sleep = (ms) => new Promise(r => setTimeout(r, ms));
-  const LEVEL_NAMES = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced', openings: 'Openings' };
+  const LEVEL_NAMES = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced', openings: 'Openings', yours: 'From your games' };
 
   // ---------------------------------------------------------------------------
   // The board. Same markup and classes as the Play board (frame, engraved
@@ -327,7 +327,7 @@
     if (!loadContent.p) {
       loadContent.p = Promise.all(['lessons', 'puzzles'].map(n =>
         fetch(`static/learn/${n}.json`).then(r => r.ok ? r.json() : Promise.reject(new Error(n)))
-      )).then(([L, P]) => { content = { L, P }; return content; });
+      )).then(([L, P]) => { P.official = P.puzzles; content = { L, P }; syncMine(); return content; });
       loadContent.p.catch(() => { loadContent.p = null; });
     }
     return loadContent.p;
@@ -948,6 +948,23 @@
   }
 
   // ---- puzzles ----
+  // Puzzles saved from your own games on the Review tab (static/review.js
+  // writes them to this key). They use the same format as puzzles.json, sit
+  // after the built-in ones, and stay in this browser.
+  const MINE_KEY = 'rlchess.mypuzzles.v1';
+  function readMine() {
+    try { const a = JSON.parse(localStorage.getItem(MINE_KEY) || '[]'); return Array.isArray(a) ? a.filter(p => p && p.fen && p.line) : []; }
+    catch (e) { return []; }
+  }
+  function syncMine(focus) {
+    if (focus) { filter.level = 'yours'; filter.theme = 'all'; saveFilter(); }
+    if (!content) return;
+    content.P.puzzles = content.P.official.concat(readMine());
+  }
+  function removeMine(id) {
+    try { localStorage.setItem(MINE_KEY, JSON.stringify(readMine().filter(p => p.id !== id))); } catch (e) { /* ok */ }
+    syncMine();
+  }
   const THEME_ORDER = ['Mate in 1', 'Mate in 2', 'Mate in 3', 'Fork', 'Pin', 'Skewer', 'Hanging piece',
     'Discovered attack', 'Defence', 'Winning material', 'Combination'];
   const filter = { level: 'all', theme: 'all' };
@@ -978,7 +995,7 @@
     const themes = THEME_ORDER.filter(t => P.puzzles.some(p => p.themes.includes(t)));
     const list = filtered();
     const solvedN = list.filter(p => (Store.puzzle(p.id) || {}).solved).length;
-    const lv = ['all', 'beginner', 'intermediate', 'advanced'];
+    const lv = ['all', 'beginner', 'intermediate', 'advanced'].concat(P.puzzles.some(p => p.level === 'yours') ? ['yours'] : []);
     const rows = list.map(p => {
       const st = Store.puzzle(p.id) || {};
       const state = st.solved ? (st.firstTry ? 'Solved first try' : 'Solved') : (st.attempts ? 'Tried' : 'Unsolved');
@@ -1029,7 +1046,8 @@
           <h2 class="lesson-title pz-prompt">${esc(promptFor(pz))}</h2>
           <dl class="pz-meta">
             <div><dt>Difficulty</dt><dd>${esc(LEVEL_NAMES[pz.level])}</dd></div>
-            <div><dt>Themes</dt><dd>${esc(pz.themes.join(', '))}</dd></div>
+            <div><dt>${pz.mine ? 'Label' : 'Themes'}</dt><dd>${esc(pz.themes.join(', '))}</dd></div>
+            ${pz.source ? `<div><dt>Game</dt><dd>${esc(pz.source)}</dd></div>` : ''}
             <div><dt>Progress</dt><dd class="pz-progress"></dd></div>
           </dl>
         </div>
@@ -1046,6 +1064,7 @@
           <div class="ex-next">
             <button class="btn" data-act="nextpz">Next puzzle</button>
             <a class="text-link" href="#puzzles" data-go="puzzles">All puzzles</a>
+            ${pz.mine ? '<button type="button" class="text-link" data-act="removemine">Remove this puzzle</button>' : ''}
           </div>
         </div>
       </div>`;
@@ -1096,6 +1115,7 @@
       const act = e.target.closest('[data-act]'); if (!act || !ex) return;
       ({ hint: () => ex.hint(), back: () => ex.back(), restart: () => start(true), solution: () => ex.solution() })[act.dataset.act]();
     });
+    if (pz.mine) $('[data-act=removemine]').addEventListener('click', () => { removeMine(pz.id); go('puzzles'); });
     $('[data-act=nextpz]').addEventListener('click', () => {
       const nx = nextPuzzle(pz.id);
       go(nx ? 'puzzles/' + nx.id : 'puzzles');
@@ -1154,10 +1174,11 @@
     const id = (sub || '').split('/')[0];
     document.querySelector('#puzzles .learn').classList.toggle('compact', !!id);
     if (!prepare(puzzlesView, sub, () => routePuzzles(sub))) return;
+    syncMine();                               // puzzles saved on the Review tab since the last visit
     if (id) puzzleView(id); else puzzlesList();
   }
 
-  window.Learn = { route, routePuzzles };
+  window.Learn = { route, routePuzzles, Board: LearnBoard, syncMine };
   // index.html ran its first showTab before this file loaded: catch up.
   const sub = location.hash.slice(1).split('/').slice(1).join('/');
   if (document.getElementById('learn').classList.contains('active')) route(sub);

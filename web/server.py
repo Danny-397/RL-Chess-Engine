@@ -23,7 +23,7 @@ from __future__ import annotations
 import mimetypes
 import os
 import sys
-from typing import Optional
+from typing import Optional, List
 
 # Allow ``python web/server.py`` to import the engine modules in the repo root.
 _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -47,6 +47,7 @@ _DEPTH = int(os.environ.get("RLCHESS_DEPTH", "3"))
 # The UI offers 2-4 (Easy/Normal/Hard).
 _MAX_DEPTH = max(4, _DEPTH)
 _MAX_TOP_N = 256  # the rating feature asks for every legal move (at most ~218)
+_MAX_ROOT_MOVES = 8  # a restricted search ("moves") is for a handful of candidates
 
 app = FastAPI(title="RL-Chess-Engine")
 
@@ -91,6 +92,9 @@ class PositionRequest(BaseModel):
     fen: str
     depth: Optional[int] = None
     top_n: int = 3
+    # Optional UCI moves: search only these at the root. Game Review uses it to
+    # re-check a few candidate moves one ply deeper than its first pass.
+    moves: Optional[List[str]] = None
     # Accepted for backwards-compatibility with older clients; ignored.
     simulations: Optional[int] = None
 
@@ -104,7 +108,17 @@ def _analyse(req: PositionRequest) -> dict:
     depth = req.depth if req.depth is not None else _DEPTH
     depth = max(1, min(depth, _MAX_DEPTH))
     top_n = max(1, min(req.top_n, _MAX_TOP_N))
-    return search.analyze(board, depth=depth, top_n=top_n)
+    root_moves = None
+    if req.moves is not None:
+        if not 1 <= len(req.moves) <= _MAX_ROOT_MOVES:
+            raise HTTPException(status_code=400, detail=f"give 1 to {_MAX_ROOT_MOVES} moves")
+        try:
+            root_moves = [chess.Move.from_uci(u) for u in req.moves]
+        except ValueError:
+            raise HTTPException(status_code=400, detail="moves must be UCI, like e2e4")
+        if any(m not in board.legal_moves for m in root_moves):
+            raise HTTPException(status_code=400, detail="a requested move is not legal here")
+    return search.analyze(board, depth=depth, top_n=top_n, root_moves=root_moves)
 
 
 # --------------------------------------------------------------------------- #

@@ -253,12 +253,15 @@ def _negamax(board: chess.Board, depth: int, alpha: float, beta: float, ply: int
     return best
 
 
-def search(board: chess.Board, depth: int = 4) -> Tuple[Optional[chess.Move], float, List[Tuple[chess.Move, float]]]:
+def search(board: chess.Board, depth: int = 4,
+           root_moves: Optional[List[chess.Move]] = None) -> Tuple[Optional[chess.Move], float, List[Tuple[chess.Move, float]]]:
     """Pick the best move for the side to move.
 
     Args:
         board: the position to search (not modified on return).
         depth: full-width search depth in plies (quiescence extends captures).
+        root_moves: if given, only these legal moves are searched at the root
+            (Game Review re-checks a few candidate moves deeper this way).
 
     Returns:
         ``(best_move, best_score_cp, ranked)`` where ``ranked`` is every root move
@@ -273,7 +276,11 @@ def search(board: chess.Board, depth: int = 4) -> Tuple[Optional[chess.Move], fl
     # alpha-beta window at the root would still pick the best move, but it would
     # report mere bounds for the others -- making the analysis panel misleading.)
     # Pruning still happens inside each move's subtree.
-    for move in _ordered_moves(board):
+    roots = _ordered_moves(board)
+    if root_moves is not None:
+        wanted = set(root_moves)
+        roots = [m for m in roots if m in wanted]
+    for move in roots:
         board.push(move)
         score = -_negamax(board, depth - 1, -_INF, _INF, 1)
         board.pop()
@@ -322,7 +329,8 @@ def _score_fields(cp: float) -> Dict:
     return {"cp": int(round(max(-10_000.0, min(10_000.0, cp)))), "mate": mate_in(cp)}
 
 
-def analyze(board: chess.Board, depth: int = 4, top_n: int = 3) -> Dict:
+def analyze(board: chess.Board, depth: int = 4, top_n: int = 3,
+            root_moves: Optional[List[chess.Move]] = None) -> Dict:
     """Search a position and return a JSON-friendly analysis dict.
 
     The shape matches what the web UI / console expect: an evaluation, a
@@ -337,7 +345,9 @@ def analyze(board: chess.Board, depth: int = 4, top_n: int = 3) -> Dict:
             "white_win_probability": None,
         }
 
-    best_move, best_cp, ranked = search(board, depth)
+    best_move, best_cp, ranked = search(board, depth, root_moves)
+    if best_move is None:
+        raise ValueError("none of the requested moves is legal here")
     stm_is_white = board.turn == chess.WHITE
     white_cp = best_cp if stm_is_white else -best_cp
 
