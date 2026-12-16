@@ -74,6 +74,18 @@ Stockfish), because the self-play network is too weak to be fun to play. One pie
 knowledge is on by default at play time: the network's search blends in a material count
 (`material_weight = 0.30`). Set it to `0.0` for pure AlphaZero.
 
+The **[Review tab](https://rlchess.xyz/#review)** grades a whole game move by move, the way
+chess.com's Game Review does. Paste a PGN or a plain move list (move numbers, comments,
+variations and UCI moves are all accepted), or press *Review this game* on the Play tab. The
+classical engine scores every legal move in every position, and the gap between the best move
+and the one played gives each move a label: Brilliant, Great, Best, Excellent, Good, Book,
+Inaccuracy, Mistake, Miss or Blunder. You get an accuracy score per player, a win-probability
+graph, the engine's preferred move drawn on the board, a one-line explanation for each move,
+and an annotated PGN to copy. Forced mates the game itself reveals are carried back to the move
+that started them, so a combination past the engine's three-ply horizon is still credited. The
+grading rules are documented at the top of `web/static/review.js` and unit-tested in
+`tests/review_core.test.js`.
+
 The site also teaches the game. The **[Learn tab](https://rlchess.xyz/#learn)** has 28
 interactive lessons (beginner, intermediate and advanced ideas, plus six openings as White
 and as Black), open in any order and searchable. Each opening is split into its main

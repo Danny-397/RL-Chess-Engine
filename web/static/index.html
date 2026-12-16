@@ -714,6 +714,115 @@ main:focus { outline: none; }
     .replay { grid-template-columns: 1fr; }
     .mini-board { width: calc(100vw - 32px - 24px); height: calc(100vw - 32px - 24px); }
   }
+  /* ---- review: graded replay of a pasted or just-played game ----
+     Same board, frame and hairlines as Play. Label colours follow the
+     familiar scheme (teal brilliant, blue great, greens for good moves, brass,
+     orange and red for errors), toned to sit on the walnut. */
+  .review { --c-brilliant: #3fb3a8; --c-great: #6d9fd6; --c-best: #8fb07a; --c-excellent: #9dbb7c; --c-good: #a7b08d;
+    --c-book: #a88b67; --c-forced: #8a7d69; --c-inaccuracy: #d9b45c; --c-mistake: #e38f4c; --c-miss: #dd7a64; --c-blunder: #d4503f; }
+  .banner-actions { display: flex; gap: var(--s-2); flex: none; }
+  .rv-input { max-width: 720px; }
+  .rv-input .label { display: block; margin: 0 0 var(--s-2); }
+  .rv-input textarea {
+    width: 100%; min-height: 180px; resize: vertical; padding: var(--s-3) var(--s-4);
+    font: 14px/1.55 var(--mono); color: var(--ink); background: var(--table-2);
+    border: 1px solid var(--rule-strong); border-radius: var(--r);
+  }
+  .rv-input textarea:focus { outline: none; border-color: var(--brass); }
+  .rv-input textarea::placeholder { color: var(--ink-3); }
+  .rv-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin-top: var(--s-4); }
+  .rv-depth { margin: 0 0 0 auto; }
+  .rv-depth select { width: 120px; }
+  .rv-error { min-height: 0; margin: var(--s-3) 0 0; color: var(--bad); font-size: 14px; }
+  .rv-error:empty { display: none; }
+  .rv-progress { display: flex; align-items: center; gap: var(--s-3); margin-top: var(--s-4); font-size: 13.5px; color: var(--ink-2); }
+  .rv-progress[hidden] { display: none; }
+  .rv-track { flex: 1 1 auto; max-width: 320px; height: 4px; background: var(--rule-strong); border-radius: 2px; overflow: hidden; }
+  .rv-track span { display: block; height: 100%; width: 0; background: var(--brass); transition: width .25s var(--ease); }
+  .rv-fine { font-size: 13px; color: var(--ink-3); margin: var(--s-5) 0 0; }
+
+  .rv-result { display: grid; grid-template-columns: auto minmax(300px, 400px); gap: var(--s-7); align-items: start; justify-content: center; }
+  .rv-result[hidden] { display: none; }
+  .rv-board-col { display: flex; flex-direction: column; align-items: stretch; gap: var(--s-2); }
+  .board-frame.review-frame { --pad: 26px;
+    --size: min(600px, calc(100vh - 290px), calc(min(100vw, 1320px) - 2 * var(--s-6) - 400px - var(--s-7) - 2 * var(--pad) - 30px)); }
+  .rv-board .sq { cursor: default; }
+  .rv-player { display: flex; align-items: center; gap: var(--s-2); padding-left: 28px; font-size: 14px; color: var(--ink-2); min-height: 24px; }
+  .rv-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px rgba(0,0,0,.5); }
+  .rv-dot.white { background: var(--light-sq); }
+  .rv-dot.black { background: #1a120c; box-shadow: 0 0 0 1px var(--rule-strong); }
+  .rv-name { color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rv-acc { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--brass); font-weight: 600; }
+  .rv-acc:not(:empty)::before { content: "Accuracy "; color: var(--ink-3); font-weight: 400; font-size: 12.5px; }
+  .evalbar-vert.flipped { transform: rotate(180deg); }
+  .evalbar-vert.flipped .evallabel { transform: translateY(-50%); }
+  .rv-nav { display: flex; align-items: center; justify-content: center; gap: var(--s-2); margin-top: var(--s-3); padding-left: 28px; }
+  .rv-nav .btn { height: 38px; min-width: 46px; padding: 0 10px; font-size: 13px; }
+  .rv-ply { min-width: 110px; text-align: center; font-variant-numeric: tabular-nums; font-size: 14px; color: var(--ink-2); }
+
+  /* square tint for the move shown, and its badge */
+  .sq.last[class*="rv-"]::after { opacity: .9; }
+  .sq.last.rv-brilliant::after { background: rgba(63,179,168,.45); }
+  .sq.last.rv-great::after { background: rgba(109,159,214,.45); }
+  .sq.last.rv-best::after, .sq.last.rv-excellent::after, .sq.last.rv-good::after { background: rgba(143,176,122,.42); }
+  .sq.last.rv-book::after, .sq.last.rv-forced::after { background: rgba(168,139,103,.42); }
+  .sq.last.rv-inaccuracy::after { background: rgba(217,180,92,.45); }
+  .sq.last.rv-mistake::after { background: rgba(227,143,76,.45); }
+  .sq.last.rv-miss::after { background: rgba(221,122,100,.45); }
+  .sq.last.rv-blunder::after { background: rgba(212,80,63,.5); }
+  .rv-badge { display: inline-grid; place-items: center; border-radius: 50%; color: #fff; font: 800 11px/1 var(--sans);
+    letter-spacing: -.04em; background: var(--ink-3); box-shadow: 0 1px 3px rgba(0,0,0,.55); }
+  .sq .rv-badge { position: absolute; z-index: 5; top: -12%; right: -12%; width: 40%; height: 40%;
+    font-size: calc(var(--size) / 38); pointer-events: none; }
+  .rv-badge.inline { width: 20px; height: 20px; margin-right: 8px; vertical-align: -5px; font-size: 10.5px; }
+  .rv-brilliant { --c: var(--c-brilliant); } .rv-great { --c: var(--c-great); } .rv-best { --c: var(--c-best); }
+  .rv-excellent { --c: var(--c-excellent); } .rv-good { --c: var(--c-good); } .rv-book { --c: var(--c-book); }
+  .rv-forced { --c: var(--c-forced); } .rv-inaccuracy { --c: var(--c-inaccuracy); } .rv-mistake { --c: var(--c-mistake); }
+  .rv-miss { --c: var(--c-miss); } .rv-blunder { --c: var(--c-blunder); }
+  .rv-badge[class*="rv-"] { background: var(--c); }
+  .rv-badge.rv-inaccuracy, .rv-badge.rv-good, .rv-badge.rv-excellent { color: #22170e; }
+
+  .rv-side { display: flex; flex-direction: column; gap: var(--s-5); min-width: 0; }
+  .rv-coach { min-height: 122px; padding: var(--s-4) var(--s-5); border: 1px solid var(--rule-strong); border-left: 3px solid var(--c, var(--brass)); }
+  .rv-coach p { margin: 0; }
+  .rv-coach-head { display: flex; align-items: center; font-weight: 700; font-size: 16px; color: var(--c, var(--ink)); margin-bottom: var(--s-2) !important; }
+  .rv-coach-eval { margin-left: auto; font: 600 13px var(--sans); font-variant-numeric: tabular-nums; color: var(--ink-2);
+    background: rgba(236,216,180,.07); padding: 2px 8px; border-radius: 2px; }
+  .rv-coach-text { font-size: 14.5px; line-height: 1.55; color: var(--ink-2); }
+  .rv-moves { max-height: 232px; }
+  .rv-moves .row { grid-template-columns: 34px 1fr 1fr; }
+  .rv-mv { display: inline-flex; align-items: center; gap: 6px; width: 100%; padding: 2px 6px; margin: -2px 0; border: 0; border-radius: 2px;
+    background: none; color: var(--ink); font: inherit; font-variant-numeric: tabular-nums; text-align: left; cursor: pointer; }
+  .rv-mv:hover { background: rgba(236,216,180,.07); }
+  .rv-mv.current { background: rgba(201,163,104,.2); box-shadow: inset 2px 0 0 var(--brass); }
+  .rv-mini { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--c); }
+  .rv-mini.rv-best, .rv-mini.rv-excellent, .rv-mini.rv-good, .rv-mini.rv-book, .rv-mini.rv-forced { opacity: .55; }
+  .rv-nag { font-weight: 800; color: var(--c); margin-left: -3px; }
+  .rv-dots { color: var(--ink-3); padding-left: 6px; }
+  .rv-graph { display: block; width: 100%; height: 96px; cursor: pointer; border-radius: 2px; }
+  .rv-gbg { fill: #120c08; }
+  .rv-garea { fill: var(--light-sq); opacity: .88; }
+  .rv-gmid { stroke: rgba(201,163,104,.55); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .rv-gcursor { stroke: var(--brass); stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .rv-gdot { fill: var(--c); stroke: #120c08; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  .rv-meta { margin: 0 0 var(--s-3); font-size: 13.5px; color: var(--ink-2); }
+  .rv-summary td, .rv-summary th { padding: 6px 10px 6px 0; vertical-align: middle; }
+  .rv-summary .num { text-align: right; width: 76px; }
+  .rv-summary th.num { overflow: hidden; text-overflow: ellipsis; max-width: 76px; }
+  .rv-summary .rv-accrow td { font-weight: 700; color: var(--brass); font-size: 16px; }
+  .rv-tools { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+  .rv-tools .btn { height: 36px; font-size: 13px; padding: 0 14px; }
+  @media (max-width: 1100px) {
+    .rv-result { grid-template-columns: 1fr; justify-items: center; }
+    .rv-side { width: 100%; max-width: 640px; }
+    .board-frame.review-frame { --size: min(600px, calc(100vw - 2 * var(--s-6) - 2 * var(--pad) - 30px)); }
+  }
+  @media (max-width: 640px) {
+    .board-frame.review-frame { --pad: 15px; --size: calc(100vw - 32px - 30px - 22px); }
+    .rv-player, .rv-nav { padding-left: 0; }
+    .rv-depth { margin-left: 0; }
+    .banner-actions .btn { padding: 0 10px; }
+  }
   footer { max-width: 1320px; margin: var(--s-9) auto 0; padding: var(--s-5) var(--s-6) var(--s-7); display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5);
     justify-content: space-between; font-size: 13px; color: var(--ink-3); border-top: 1px solid var(--rule); }
   footer a { color: var(--ink-2); }
@@ -727,6 +836,7 @@ main:focus { outline: none; }
   <nav aria-label="Sections">
     <button data-tab="home" class="active">Home</button>
     <button data-tab="play">Play</button>
+    <button data-tab="review">Review</button>
     <button data-tab="learn">Learn</button>
     <button data-tab="puzzles">Puzzles</button>
     <button data-tab="findings">Findings</button>
@@ -813,7 +923,7 @@ main:focus { outline: none; }
       </div>
 
       <div class="center-col">
-        <div class="banner" id="banner"><span id="bannerText"></span><button class="btn" id="bannerNew">New game</button></div>
+        <div class="banner" id="banner"><span id="bannerText"></span><span class="banner-actions"><button class="btn ghost" id="bannerReview">Review game</button><button class="btn" id="bannerNew">New game</button></span></div>
         <div class="board-row">
           <div class="evalbar-vert" id="evalBar" title="Evaluation: White's winning chances fill from the bottom">
             <div class="evalw" id="evalW" style="height:50%"></div>
@@ -853,6 +963,7 @@ main:focus { outline: none; }
             <button class="btn ghost" id="undoBtn">Undo</button>
           </div>
           <button class="btn ghost watch-btn" id="watchBtn">Watch self-play</button>
+          <button class="btn ghost watch-btn" id="reviewBtn">Review this game</button>
           <details class="game-settings" id="gameSettings">
           <summary>Settings</summary>
           <div class="optrow"><span>Play as</span>
@@ -908,6 +1019,93 @@ main:focus { outline: none; }
           <h2 class="pcard-title">Captured</h2>
           <div class="caprow"><div class="lbl" id="capYouLbl">By you</div><div class="cap" id="capYou"></div></div>
           <div class="caprow"><div class="lbl" id="capOppLbl">By the engine</div><div class="cap" id="capOpp"></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== REVIEW ===================== -->
+  <!-- Game Review: paste a game (or send one from Play) and every move is graded.
+       static/review.js does the work; this is its frame. -->
+  <section id="review" class="view">
+    <div class="learn review">
+      <div class="learn-head">
+        <h1>Game Review</h1>
+        <p class="lead">Paste a game and the engine grades every move, from brilliant to blunder, with the move it would have played instead.</p>
+      </div>
+
+      <div class="rv-input" id="rvInput">
+        <label class="label" for="rvText">Your game</label>
+        <textarea id="rvText" spellcheck="false" autocomplete="off" rows="8"
+          placeholder="Paste a PGN, or just the moves:&#10;1. e4 e5 2. Nf3 Nc6 3. Bb5 a6&#10;&#10;Move numbers, comments, variations and UCI moves (e2e4) are all fine."></textarea>
+        <div class="rv-actions">
+          <button class="btn primary" id="rvGo">Review game</button>
+          <button class="btn ghost" id="rvSample">Try an example</button>
+          <div class="optrow rv-depth"><span>Depth</span>
+            <select id="rvDepth" aria-label="Analysis depth">
+              <option value="2">Fast</option>
+              <option value="3" selected>Thorough</option>
+            </select>
+          </div>
+        </div>
+        <p class="rv-error" id="rvError" role="alert"></p>
+        <div class="rv-progress" id="rvProgress" hidden>
+          <div class="rv-track"><span id="rvBar"></span></div>
+          <span class="rv-progtext" id="rvProgText" aria-live="polite"></span>
+          <button class="text-link" id="rvCancel" type="button">Cancel</button>
+        </div>
+        <p class="fine rv-fine">Each position is searched by the classical alpha-beta engine, every legal move scored. A 40-move game takes up to a minute on Thorough; Fast is about three times quicker. The engine looks about three moves ahead, so it can misjudge a deep sacrifice.</p>
+      </div>
+
+      <div class="rv-result" id="rvResult" hidden>
+        <div class="rv-board-col">
+          <div class="rv-player" id="rvTop"></div>
+          <div class="board-row">
+            <div class="evalbar-vert" id="rvEvalBar" title="Evaluation after this move, from White's side">
+              <div class="evalw" id="rvEvalW" style="height:50%"></div>
+              <div class="mid"></div>
+              <span class="evallabel" id="rvEvalText">0.0</span>
+            </div>
+            <div class="board-frame review-frame">
+              <div class="frame-coords ranks" id="rvRanks" aria-hidden="true"></div>
+              <div class="frame-coords files" id="rvFiles" aria-hidden="true"></div>
+              <div class="board-inner">
+                <div class="board rv-board" id="rvBoard"></div>
+                <svg class="arrows" id="rvArrows" viewBox="0 0 8 8" preserveAspectRatio="none"></svg>
+              </div>
+            </div>
+          </div>
+          <div class="rv-player" id="rvBottom"></div>
+          <div class="rv-nav">
+            <button class="btn ghost" id="rvFirst" aria-label="Start">&#x23EE;</button>
+            <button class="btn ghost" id="rvPrev" aria-label="Previous move">&#x25C0;</button>
+            <span class="rv-ply" id="rvPly">Start</span>
+            <button class="btn ghost" id="rvNext" aria-label="Next move">&#x25B6;</button>
+            <button class="btn ghost" id="rvLast" aria-label="End">&#x23ED;</button>
+          </div>
+        </div>
+
+        <div class="rv-side">
+          <div class="rv-coach" id="rvCoach" aria-live="polite"></div>
+          <div class="pcard">
+            <h2 class="pcard-title">Moves</h2>
+            <div class="history rv-moves" id="rvMoves"></div>
+          </div>
+          <div class="pcard">
+            <h2 class="pcard-title">Advantage</h2>
+            <svg class="rv-graph" id="rvGraph" viewBox="0 0 600 120" preserveAspectRatio="none" role="img" aria-label="White's winning chances over the game; click to jump to a move"></svg>
+          </div>
+          <div class="pcard">
+            <h2 class="pcard-title">Summary</h2>
+            <p class="rv-meta" id="rvMeta"></p>
+            <table class="data-table rv-summary" id="rvSummary"></table>
+          </div>
+          <div class="rv-tools">
+            <button class="btn primary" id="rvNew">New review</button>
+            <button class="btn ghost" id="rvFlip">Flip board</button>
+            <button class="btn ghost" id="rvCopy">Copy annotated PGN</button>
+          </div>
+          <p class="fine rv-fine" id="rvEngineNote"></p>
         </div>
       </div>
     </div>
@@ -1400,7 +1598,7 @@ const navBtns = document.querySelectorAll('nav button');
 // and the browser's back button moves between tabs. Learn and Puzzles have
 // sub-routes after a slash (#learn/lessons/forks, #puzzles/p07), which
 // static/learn.js renders.
-const TAB_IDS = ['home', 'play', 'learn', 'puzzles', 'findings', 'how'];
+const TAB_IDS = ['home', 'play', 'review', 'learn', 'puzzles', 'findings', 'how'];
 function showTab(route, opts = {}) {
   let [tab, ...rest] = String(route || '').split('/');
   if (!TAB_IDS.includes(tab)) { tab = 'home'; rest = []; }
@@ -2096,6 +2294,18 @@ document.getElementById('watchBtn').onclick = () => {
   if (selfplay) { stopSelfPlay(); setStatus('Self-play stopped — your move.'); return; }
   runSelfPlay();
 };
+// Send the game on the board to the Review tab.
+function reviewCurrentGame() {
+  if (!game.history().length) { setStatus('Play some moves first, then review them.'); return; }
+  if (!window.Review) return;
+  const couch = couchPlay();
+  const names = couch ? { w: 'White', b: 'Black' }
+    : humanColor === 'w' ? { w: 'You', b: 'Engine' } : { w: 'Engine', b: 'You' };
+  showTab('review');
+  window.Review.start(game.pgn(), { orientation, names });
+}
+document.getElementById('reviewBtn').onclick = reviewCurrentGame;
+document.getElementById('bannerReview').onclick = reviewCurrentGame;
 document.getElementById('pgnBtn').onclick = async () => {
   const pgn = game.pgn();
   if (!pgn) { setStatus('No moves to copy yet.'); return; }
@@ -2514,5 +2724,6 @@ function initReplay() {
 }
 </script>
 <script src="static/learn.js"></script>
+<script src="static/review.js"></script>
 </body>
 </html>
