@@ -40,3 +40,53 @@ assert.deepStrictEqual(C.streak(days('2026-12-10', '2026-12-11', '2026-12-12', '
 assert.deepStrictEqual(C.streak(days('2026-12-30', '2026-12-31', '2027-01-01'), '2027-01-01'), { current: 3, best: 3, today: true });
 
 console.log('learn_core: all tests passed');
+
+// ---- the opening tree ----
+const lessons = [
+  { id: 'italian', title: 'Italian', side: 'w', lines: [
+    { id: 'main', name: 'Main', moves: [['e4', 'center'], ['e5', 'mirror'], ['Nf3', 'attack e5'], ['Nc6', ''], ['Bc4', 'the Italian']] },
+    { id: 'two', name: 'Two Knights', moves: [['e4', ''], ['e5', ''], ['Nf3', ''], ['Nc6', 'defends'], ['Bc4', ''], ['Nf6', 'counterattack']] }] },
+  { id: 'sicilian', title: 'Sicilian', side: 'b', lines: [
+    { id: 'open', name: 'Open', moves: [['e4', 'king pawn'], ['c5', 'the Sicilian']] }] },
+  { id: 'forks', title: 'Forks', exercises: [] },
+];
+const tree = C.openingTree(lessons);
+assert.strictEqual(tree.lines.length, 3);
+assert.deepStrictEqual(Object.keys(tree.children), ['e4']);
+assert.strictEqual(tree.children.e4.lines.length, 3);
+assert.strictEqual(tree.children.e4.note, 'center', 'the first note given for a position is kept');
+assert.deepStrictEqual(Object.keys(tree.children.e4.children).sort(), ['c5', 'e5']);
+assert.strictEqual(C.treeWalk(tree, ['e4', 'e5', 'Nf3', 'Nc6']).note, 'defends', 'an empty note is filled from a later line');
+assert.strictEqual(C.treeWalk(tree, ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4']).lines.length, 2);
+assert.strictEqual(C.treeWalk(tree, ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Nf6']).lines[0].name, 'Two Knights');
+assert.strictEqual(C.treeWalk(tree, ['d4']), null);
+assert.strictEqual(C.treeWalk(tree, []), tree);
+
+// ---- practice: records and weights ----
+const day = 864e5, now = 100 * day;
+let r = C.practiced(null, 2, now);
+assert.deepStrictEqual(r, { tries: 1, last: now, lastMisses: 2, misses: 2, clean: 0 });
+r = C.practiced(r, 0, now + day);
+assert.deepStrictEqual(r, { tries: 2, last: now + day, lastMisses: 0, misses: 2, clean: 1 });
+const w = (rec, t) => C.practiceWeight(rec, t == null ? now : t);
+const fresh = C.practiced(null, 0, now), slipped = C.practiced(null, 2, now);
+assert.ok(w(null) > w(fresh), 'never tried beats known');
+assert.ok(w(slipped) > w(null), 'a line slipped on last time comes first');
+assert.ok(w(fresh, now + 10 * day) > w(fresh), 'lines not seen for a while come back');
+const solid = [0, 0, 0, 0].reduce(x => C.practiced(x, 0, now), null);
+assert.ok(w(solid) < w(fresh), 'lines played cleanly many times fade');
+
+// ---- weighted picks ----
+let seed = 1;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const picked = C.pickWeighted(['a', 'b', 'c', 'd'], () => 1, 3, rnd);
+assert.strictEqual(picked.length, 3);
+assert.strictEqual(new Set(picked).size, 3, 'no line twice in a session');
+assert.deepStrictEqual(C.pickWeighted(['a', 'b'], () => 1, 5, rnd).sort(), ['a', 'b']);
+assert.deepStrictEqual(C.pickWeighted([], () => 1, 3, rnd), []);
+let heavy = 0;
+for (let i = 0; i < 400; i++) if (C.pickWeighted(['x', 'y'], k => (k === 'x' ? 9 : 1), 1, rnd)[0] === 'x') heavy++;
+assert.ok(heavy > 320 && heavy < 395, `weights steer the draw (${heavy}/400)`);
+assert.strictEqual(C.pickWeighted(['x', 'y'], () => 0, 2, rnd).length, 2, 'zero weights still draw');
+
+console.log('learn_core: opening tree and practice tests passed');

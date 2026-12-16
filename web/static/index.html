@@ -678,6 +678,26 @@ main:focus { outline: none; }
     .an .board-frame.learn-frame { --pad: 14px; --size: calc(100vw - 2 * var(--s-5) - 2 * var(--pad) - 20px); }
     .an-evalbar { width: 10px; }
   }
+  /* opening explorer and repertoire practice (Learn) */
+  .lgroup-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-4); margin-top: var(--s-4) !important; }
+  .lgroup-tools .btn { height: 34px; padding: 0 14px; font-size: 13.5px; }
+  .explorer .lrow { grid-template-columns: 92px 1fr auto; }
+  .explorer .op-lines .lrow { grid-template-columns: 1fr auto; }
+  .ex-san { font-weight: 600; color: var(--ink) !important; font-size: 14.5px !important; }
+  .ex-nav { margin-bottom: var(--s-3); }
+  .ex-nav .btn[aria-disabled="true"] { opacity: .4; pointer-events: none; }
+  .ex-path a { font: 500 14.5px/1 var(--sans); padding: 7px 6px; border-radius: var(--r); color: var(--ink); text-decoration: none !important; }
+  .ex-path a:hover { color: var(--brass); }
+  .ex-path a.cur { background: rgba(201,163,104,.2); }
+  .ex-msg { min-height: 0; margin: var(--s-2) 0; font-size: 14px; }
+  .ex-h { margin: var(--s-5) 0 var(--s-3); }
+  .pr-opts { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-bottom: var(--s-4); }
+  .pr-side { grid-template-columns: repeat(3, auto); }
+  .pr-side button { padding: 0 14px; }
+  .pr-opts .pz-theme select { min-width: 220px; }
+  .practice .lrow { cursor: default; }
+  .practice .lrow.here .lrow-title { color: var(--brass); }
+  .pr-controls .btn { font-size: 13.5px; }
   /* the daily puzzle: date, streak and a call to action above the filters */
   .pz-daily { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: var(--s-4) var(--s-6);
     padding: var(--s-5); margin-bottom: var(--s-6); border: 1px solid var(--rule-strong); border-radius: var(--r);

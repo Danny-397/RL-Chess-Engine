@@ -104,7 +104,10 @@ seven openings as White and as Black: the Italian, Queen's Gambit, London, Catal
 Caro-Kann and King's Indian), open in any order and searchable. Each opening is split into its main variations,
 31 lines in all: you watch a line with every move explained, play it along with arrows, then
 play it from memory. The Sicilian has eight lines, the Caro-Kann six and the Italian five,
-and every opening ends with challenge positions. The
+and every opening ends with challenge positions. The **opening explorer** puts all of those
+lines into one tree of moves, with the reason for each move and the lines that pass through each
+position, and **opening practice** quizzes you on lines from memory, bringing back the ones you
+slipped on or haven't seen for a while. The
 **[Puzzles tab](https://rlchess.xyz/#puzzles)** has 74 original puzzles (mates, forks, pins, skewers, in-between moves, promotions and endgames), all on the same
 board as Play. Every move you make is checked, with hints, feedback on wrong moves, and opponent
 replies in multi-move solutions. Progress stays in your browser. The content lives in
