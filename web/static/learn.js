@@ -27,7 +27,52 @@
 // its "exercises", if any, come last as challenges. An empty note repeats the
 // note of the same position in an earlier line.
 // =============================================================================
+// -----------------------------------------------------------------------------
+// LearnCore: the pure parts (no DOM), shared with the Node tests in
+// tests/learn_core.test.js. Dates are local calendar days written YYYY-MM-DD.
+// -----------------------------------------------------------------------------
+const LearnCore = (() => {
+  const pad = (n) => String(n).padStart(2, '0');
+  const dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  // Calendar arithmetic on keys, done in UTC so daylight-saving changes can't skip or repeat a day.
+  function addDays(key, n) {
+    const [y, m, d] = key.split('-').map(Number);
+    const t = new Date(Date.UTC(y, m - 1, d + n));
+    return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`;
+  }
+  // FNV-1a: the same day gives everyone the same puzzle, and neighbouring days look unrelated.
+  function hash(str) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return h >>> 0;
+  }
+  // The daily puzzle for a day: from the pool, never the same as the day before when the pool allows.
+  function dailyPick(key, pool) {
+    if (!pool.length) return null;
+    const at = (k) => hash('rlchess-daily:' + k) % pool.length;
+    let i = at(key);
+    if (pool.length > 1 && i === at(addDays(key, -1))) i = (i + 1) % pool.length;
+    return pool[i];
+  }
+  // Streaks over a set of solved days. The current streak still counts while today is
+  // unsolved, as long as yesterday was solved: it only breaks once a whole day is missed.
+  function streak(days, today) {
+    const has = (k) => Object.prototype.hasOwnProperty.call(days, k);
+    let cur = 0, k = has(today) ? today : addDays(today, -1);
+    while (has(k)) { cur += 1; k = addDays(k, -1); }
+    let best = 0, run = 0, prev = null;
+    Object.keys(days).sort().forEach(d => {
+      run = prev && addDays(prev, 1) === d ? run + 1 : 1;
+      best = Math.max(best, run); prev = d;
+    });
+    return { current: cur, best, today: has(today) };
+  }
+  return { dayKey, addDays, hash, dailyPick, streak };
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = LearnCore;
+
 (() => {
+  if (typeof document === 'undefined') return;   // under Node only LearnCore is used
   const learnView = document.getElementById('learnView');
   const puzzlesView = document.getElementById('puzzlesView');
   if (!learnView || !puzzlesView) return;
@@ -271,7 +316,7 @@
       if (this.data) return this.data;
       let d = null;
       try { d = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { d = null; }
-      this.data = Object.assign({ lessons: {}, puzzles: {}, moves: { right: 0, wrong: 0 }, recent: [], lines: {} }, d || {});
+      this.data = Object.assign({ lessons: {}, puzzles: {}, moves: { right: 0, wrong: 0 }, recent: [], lines: {}, daily: {} }, d || {});
       return this.data;
     },
     save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(this.data)); } catch (e) { /* private mode: progress lasts this visit */ } },
@@ -295,6 +340,12 @@
       else this.activity({ kind: 'lesson', id: lesson.id, title: `${lesson.title}: ${title}`, result });
     },
     lessonDone(id) { return !!this.load().lessons[id]; },
+    // The daily puzzle: which days it was solved (and whether without help), for the streak.
+    solveDaily(day, id, clean) {
+      const d = this.load();
+      if (!d.daily[day]) { d.daily[day] = { id, clean }; this.save(); }
+    },
+    streak() { return LearnCore.streak(this.load().daily, LearnCore.dayKey(new Date())); },
     puzzle(id) { return this.load().puzzles[id] || null; },
     attemptPuzzle(id) {
       const d = this.load();
@@ -996,6 +1047,29 @@
     return order.find(p => !(Store.puzzle(p.id) || {}).solved) || order[0] || null;
   }
 
+  // ---- the daily puzzle: one of the built-in puzzles, the same for everyone on a given day ----
+  const today = () => LearnCore.dayKey(new Date());
+  const dailyPuzzle = () => LearnCore.dailyPick(today(), content.P.official);
+  function dailyCard() {
+    const pz = dailyPuzzle();
+    if (!pz) return '';
+    const st = Store.streak();
+    const date = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+    const cta = st.today ? 'Solved: see it again' : st.current ? 'Keep your streak going' : 'Solve today\u2019s puzzle';
+    return `<section class="pz-daily${st.today ? ' done' : ''}">
+        <div class="pz-daily-main">
+          <p class="label">Daily puzzle</p>
+          <h2>${esc(date)}</h2>
+          <p class="pz-daily-sum">${esc(LEVEL_NAMES[pz.level])} · ${esc(sideName(pz.fen))} to move · ${st.today ? 'solved today' : 'a new one every day'}</p>
+        </div>
+        <dl class="pz-streak">
+          <div><dt>Streak</dt><dd>${st.current}<span> ${st.current === 1 ? 'day' : 'days'}</span></dd></div>
+          <div><dt>Best</dt><dd>${st.best}</dd></div>
+        </dl>
+        <a class="btn${st.today ? '' : ' primary'}" href="#puzzles/daily" data-go="puzzles/daily">${cta}</a>
+      </section>`;
+  }
+
   function puzzlesList() {
     const { P } = content;
     const themes = THEME_ORDER.filter(t => P.puzzles.some(p => p.themes.includes(t)));
@@ -1014,6 +1088,7 @@
     const narrowed = filter.level !== 'all' || filter.theme !== 'all';
     view.innerHTML = `
       <div class="puzzles-list">
+        ${dailyCard()}
         <div class="pz-filters">
           <div class="pz-filter"><span class="label">Difficulty</span>
             <div class="opp-switch pz-levels" role="radiogroup" aria-label="Difficulty">
@@ -1044,15 +1119,17 @@
     const pz = P.puzzles.find(p => p.id === id);
     if (!pz) { go('puzzles'); return; }
     const n = P.puzzles.indexOf(pz) + 1;
+    const daily = pz === dailyPuzzle();     // today's daily, however it was opened
+    const themes = pz.themes.join(', ');
     view.innerHTML = `
       <div class="puzzle">
         <div class="puzzle-board"><div class="lb-host"></div></div>
         <div class="puzzle-intro">
-          <p class="crumbs"><a href="#puzzles" data-go="puzzles">Puzzles</a> <span aria-hidden="true">/</span> Puzzle ${n} <span class="crumb-n">of ${P.puzzles.length}</span></p>
+          <p class="crumbs"><a href="#puzzles" data-go="puzzles">Puzzles</a> <span aria-hidden="true">/</span> ${daily ? `Daily puzzle <span class="crumb-n">${esc(new Date().toLocaleDateString(undefined, { month: 'long', day: 'numeric' }))}</span>` : `Puzzle ${n} <span class="crumb-n">of ${P.puzzles.length}</span>`}</p>
           <h2 class="lesson-title pz-prompt">${esc(promptFor(pz))}</h2>
           <dl class="pz-meta">
             <div><dt>Difficulty</dt><dd>${esc(LEVEL_NAMES[pz.level])}</dd></div>
-            <div><dt>${pz.mine ? 'Label' : 'Themes'}</dt><dd>${esc(pz.themes.join(', '))}</dd></div>
+            <div><dt>${pz.mine ? 'Label' : 'Themes'}</dt><dd class="pz-themes">${daily && !Store.load().daily[today()] ? 'Shown once solved' : esc(themes)}</dd></div>
             ${pz.source ? `<div><dt>Game</dt><dd>${esc(pz.source)}</dd></div>` : ''}
             <div><dt>Progress</dt><dd class="pz-progress"></dd></div>
           </dl>
@@ -1097,6 +1174,12 @@
         const clean = !x.helped && x.errors === 0;
         Store.finishPuzzle(pz, !x.helped, puzzleTitle(pz), x.errors === 0);
         $('.fb-sub').textContent = clean ? 'Solved on the first try.' : (x.helped ? 'Solved with help. It stays on your list to try again.' : 'Solved.');
+        if (daily) {
+          Store.solveDaily(today(), pz.id, clean);
+          const st = Store.streak();
+          $('.pz-themes').textContent = themes;
+          $('.fb-sub').textContent += ` Daily puzzle done: ${st.current === 1 ? 'a 1-day streak. Come back tomorrow to grow it.' : `a ${st.current}-day streak.`}`;
+        }
         $('[data-act=nextpz]').classList.add('primary');
         ui.update(x);
       },
@@ -1181,7 +1264,8 @@
     document.querySelector('#puzzles .learn').classList.toggle('compact', !!id);
     if (!prepare(puzzlesView, sub, () => routePuzzles(sub))) return;
     syncMine();                               // puzzles saved on the Review tab since the last visit
-    if (id) puzzleView(id); else puzzlesList();
+    const daily = id === 'daily' && dailyPuzzle();
+    if (daily) puzzleView(daily.id); else if (id && id !== 'daily') puzzleView(id); else puzzlesList();
   }
 
   window.Learn = { route, routePuzzles, Board: LearnBoard, syncMine };
