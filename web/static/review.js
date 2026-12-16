@@ -1092,6 +1092,11 @@
     const r = $('rvGraph').getBoundingClientRect();
     goTo(Math.round(((e.clientX - r.left) / r.width) * (review.evals.length - 1)));
   };
+  // The whole game goes to the Analysis tab, at the move on the board now.
+  $('rvAnalyse').onclick = () => {
+    if (!game || !window.Analysis) return;
+    window.Analysis.open(game.plies[0].fenBefore, game.plies.map(p => p.uci), ply);
+  };
   $('rvCopy').onclick = async () => {
     try { await navigator.clipboard.writeText(annotatedPgn()); $('rvCopy').textContent = 'Copied'; }
     catch (e) { $('rvCopy').textContent = 'Copy blocked'; }

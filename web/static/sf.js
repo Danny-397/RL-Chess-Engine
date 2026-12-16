@@ -10,6 +10,10 @@
 //   await sf.search(fen, { depth, multipv, moves });   // [{ uci, cp, mate }], best first
 //   sf.close();                                        // stops everything at once
 //
+// The Analysis tab also asks for whole lines and live updates:
+//   sf.search(fen, { depth, multipv, pv: true, onInfo: (rows, depth) => ... })   // rows carry pv: [uci, ...]
+//   sf.stop();                                         // ends the running searches early (they still resolve)
+//
 // parseInfo is pure, so tests/sf.test.js runs it (and the real engine) in Node.
 // =============================================================================
 (function (root) {
@@ -48,8 +52,9 @@
       });
     }
     init() { return this.talk(['uci', 'isready'], l => l === 'readyok', LOAD_MS); }
-    async search(fen, { depth, multipv = 1, moves = null, ms = 8000 }) {
+    async search(fen, { depth, multipv = 1, moves = null, ms = 8000, pv = false, onInfo = null }) {
       const found = [];
+      let shown = 0;
       await this.talk([
         'ucinewgame',            // a clean table, so a position scores the same whatever ran before it
         'setoption name MultiPV value ' + multipv,
@@ -57,12 +62,20 @@
         `go depth ${depth} movetime ${ms}` + (moves ? ' searchmoves ' + moves.join(' ') : ''),
       ], line => {
         const r = parseInfo(line);
-        if (r) found[r.index - 1] = r;
+        if (r) {
+          if (pv) r.pv = line.match(/\bpv (.+)$/)[1].trim().split(/\s+/);
+          found[r.index - 1] = r;
+          // Report each depth once every line of it is in (the last multipv line closes a depth).
+          const d = +(line.match(/\bdepth (\d+)/) || [0, 0])[1];
+          if (onInfo && d > shown && r.index === Math.min(multipv, found.filter(Boolean).length)) { shown = d; onInfo(tidy(found, pv), d); }
+        }
         return line.startsWith('bestmove');
       }, ms + 20000);
-      return found.filter(Boolean).map(({ uci, cp, mate }) => ({ uci, cp, mate })).sort((a, b) => rank(b) - rank(a));
+      return tidy(found, pv);
     }
   }
+  const tidy = (found, pv) => found.filter(Boolean).map(({ uci, cp, mate, pv: line }) => (pv ? { uci, cp, mate, pv: line } : { uci, cp, mate }))
+    .sort((a, b) => rank(b) - rank(a));
   // Order scores with shorter mates first (and the slowest loss best).
   const rank = r => (r.mate == null ? r.cp : r.mate > 0 ? 1e6 - r.mate : -1e6 - r.mate);
 
@@ -89,6 +102,7 @@
       try { return await e.search(fen, opts); }
       finally { const next = this.waiting.shift(); if (next) next.res(e); else this.idle.push(e); }
     }
+    stop() { this.engines.forEach(e => { if (e.onLine) e.w.postMessage('stop'); }); }
     close() {
       this.closed = true;
       this.engines.forEach(e => { e.w.terminate(); if (e.fail) e.fail(new Error('closed')); });

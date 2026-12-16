@@ -622,6 +622,62 @@ main:focus { outline: none; }
   .pz-start { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3);
     padding: var(--s-4) 0; margin-bottom: var(--s-4); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
   .pz-count { margin: 0; font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  /* analysis board: an evaluation bar beside the board, engine lines, moves and tools on the right */
+  .an-board { display: flex; gap: 10px; align-items: stretch; }
+  .an-evalbar { position: relative; width: 14px; border-radius: 2px; overflow: hidden; background: #2a1d14; border: 1px solid var(--rule-strong);
+    display: flex; flex-direction: column-reverse; }
+  .an-evalbar.flipped { flex-direction: column; }
+  .an-evalfill { height: 50%; background: var(--ink); transition: height .4s var(--ease); }
+  .an-work { padding-top: 0; }
+  .an-engine { border: 1px solid var(--rule-strong); border-radius: var(--r); padding: var(--s-3) var(--s-4); margin-bottom: var(--s-4); }
+  .an-engine-head { display: flex; align-items: baseline; gap: var(--s-3); }
+  .an-score { margin: 0; font-weight: 600; font-size: 24px; font-variant-numeric: tabular-nums; min-width: 76px; }
+  .an-depth { margin: 0; flex: 1; font-size: 12.5px; color: var(--ink-3); }
+  .an-toggle { height: 30px; padding: 0 12px; font-size: 13px; }
+  .an-toggle[aria-pressed="false"] { color: var(--ink-3); }
+  .an-lines { list-style: none; margin: var(--s-2) 0 0; padding: 0; min-height: 96px; }
+  .an-lines li + li { border-top: 1px solid var(--rule); }
+  .an-lines button { display: flex; gap: var(--s-3); width: 100%; padding: 6px 2px; border: 0; background: none; color: var(--ink-2); text-align: left;
+    font: 13.5px/1.35 var(--sans); cursor: pointer; }
+  .an-lines button:hover { color: var(--ink); }
+  .an-ls { flex: 0 0 56px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .an-lm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .an-work, .an-engine { min-width: 0; }
+  .an-note { padding: 6px 2px; font-size: 14px; color: var(--ink-2); }
+  .an-nav { margin-bottom: var(--s-2); }
+  .an-moves { max-height: 180px; overflow-y: auto; align-content: flex-start; margin-bottom: var(--s-4); }
+  .an-empty { color: var(--ink-3); font-size: 14px; }
+  .an-tools { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-bottom: var(--s-4); }
+  .an-tools .btn { height: 34px; padding: 0 12px; font-size: 13.5px; }
+  .an-load textarea { width: 100%; box-sizing: border-box; margin-top: var(--s-2); padding: var(--s-2) var(--s-3); resize: vertical;
+    background: rgba(0,0,0,.18); color: var(--ink); border: 1px solid var(--rule-strong); border-radius: var(--r); font: 13px/1.4 var(--mono); }
+  .an-load-row { display: flex; align-items: center; gap: var(--s-3); margin-top: var(--s-2); }
+  .an-msg { margin: 0; font-size: 13.5px; color: var(--ink-2); }
+  .an-fen { margin: var(--s-4) 0 0; font-size: 12px; color: var(--ink-3); word-break: break-all; }
+  .an-fen .label { margin-right: var(--s-2); }
+  .an-fen code { font: 12px/1.4 var(--mono); color: var(--ink-2); }
+  .an-palette { display: flex; flex-direction: column; gap: var(--s-2); margin: var(--s-4) 0; }
+  .an-pal-row { display: flex; gap: var(--s-2); }
+  .an-palette button { width: 48px; height: 48px; padding: 4px; border: 1px solid var(--rule-strong); border-radius: var(--r); background: rgba(231,205,156,.08); cursor: pointer; }
+  .an-palette button img { width: 100%; height: 100%; }
+  .an-palette button[aria-checked="true"] { background: rgba(201,163,104,.3); border-color: var(--brass); box-shadow: inset 0 0 0 1px var(--brass); }
+  .an-palette .an-eraser { width: auto; padding: 0 14px; color: var(--ink-2); font: 500 13.5px var(--sans); }
+  .an-edit-opts { display: flex; flex-wrap: wrap; gap: var(--s-4) var(--s-6); margin-bottom: var(--s-4); }
+  .an-turn { grid-template-columns: 1fr 1fr; }
+  .an-turn button { padding: 0 16px; }
+  .an-castle { display: grid; grid-template-columns: auto auto; gap: 4px var(--s-4); font-size: 13.5px; color: var(--ink-2); }
+  .an-castle input:disabled + * , .an-castle label:has(input:disabled) { opacity: .45; }
+  .an-edit-msg { min-height: 20px; color: var(--bad); }
+  @media (max-width: 1100px) {
+    .an-board { justify-content: center; }
+    .an .board-frame.learn-frame { --size: min(600px, calc(100vw - 2 * var(--s-6) - 2 * var(--pad) - 24px)); }
+    .an .an-nav { grid-template-columns: repeat(4, 1fr); }
+    .lesson.an { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 640px) {
+    .an .board-frame.learn-frame { --pad: 14px; --size: calc(100vw - 2 * var(--s-5) - 2 * var(--pad) - 20px); }
+    .an-evalbar { width: 10px; }
+  }
   /* the daily puzzle: date, streak and a call to action above the filters */
   .pz-daily { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: var(--s-4) var(--s-6);
     padding: var(--s-5); margin-bottom: var(--s-6); border: 1px solid var(--rule-strong); border-radius: var(--r);
@@ -864,6 +920,7 @@ main:focus { outline: none; }
     <button data-tab="home" class="active">Home</button>
     <button data-tab="play">Play</button>
     <button data-tab="review">Review</button>
+    <button data-tab="analysis">Analysis</button>
     <button data-tab="learn">Learn</button>
     <button data-tab="puzzles">Puzzles</button>
     <button data-tab="findings">Findings</button>
@@ -1137,6 +1194,7 @@ main:focus { outline: none; }
             <button class="btn ghost" id="rvNew">New review</button>
             <button class="btn ghost" id="rvFlip">Flip board</button>
             <button class="btn ghost" id="rvCopy">Copy annotated PGN</button>
+            <button class="btn ghost" id="rvAnalyse">Analyse from this move</button>
           </div>
           <p class="fine rv-fine" id="rvEngineNote"></p>
         </div>
@@ -1169,6 +1227,17 @@ main:focus { outline: none; }
       </div>
       <div id="puzzlesView"><p class="learn-loading">Loading puzzles…</p></div>
       <noscript><p class="learn-loading">Puzzles need JavaScript.</p></noscript>
+    </div>
+  </section>
+
+  <!-- ===================== ANALYSIS ===================== -->
+  <section id="analysis" class="view">
+    <div class="learn compact">
+      <div class="learn-head">
+        <h1>Analysis</h1>
+      </div>
+      <div id="analysisView"><p class="learn-loading">Loading the board…</p></div>
+      <noscript><p class="learn-loading">The analysis board needs JavaScript.</p></noscript>
     </div>
   </section>
 
@@ -1631,11 +1700,11 @@ const navBtns = document.querySelectorAll('nav button');
 // and the browser's back button moves between tabs. Learn and Puzzles have
 // sub-routes after a slash (#learn/lessons/forks, #puzzles/p07), which
 // static/learn.js renders.
-const TAB_IDS = ['home', 'play', 'review', 'learn', 'puzzles', 'findings', 'how'];
+const TAB_IDS = ['home', 'play', 'review', 'analysis', 'learn', 'puzzles', 'findings', 'how'];
 function showTab(route, opts = {}) {
   let [tab, ...rest] = String(route || '').split('/');
   if (!TAB_IDS.includes(tab)) { tab = 'home'; rest = []; }
-  const sub = tab === 'learn' || tab === 'puzzles' ? rest.join('/') : '';
+  const sub = tab === 'learn' || tab === 'puzzles' || tab === 'analysis' ? rest.join('/') : '';
   route = sub ? tab + '/' + sub : tab;
   views.forEach(v => v.classList.toggle('active', v.id === tab));
   navBtns.forEach(b => {
@@ -1652,6 +1721,7 @@ function showTab(route, opts = {}) {
   if (tab === 'findings') initReplay();
   if (tab === 'learn' && window.Learn) window.Learn.route(sub);
   if (tab === 'puzzles' && window.Learn) window.Learn.routePuzzles(sub);
+  if (tab === 'analysis' && window.Analysis) window.Analysis.route(sub);
   // On phones the tab row scrolls sideways: keep the current tab in view.
   const on = document.querySelector('nav button.active');
   if (on && on.parentElement.scrollWidth > on.parentElement.clientWidth) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -2767,5 +2837,6 @@ function initReplay() {
 <script src="static/learn.js"></script>
 <script src="static/sf.js"></script>
 <script src="static/review.js"></script>
+<script src="static/analysis.js"></script>
 </body>
 </html>

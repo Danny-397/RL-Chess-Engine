@@ -91,6 +91,12 @@ puzzles**: they show up on the Puzzles tab under *From your games*, kept in your
 grading rules are documented at the top of `web/static/review.js` and unit-tested in
 `tests/review_core.test.js`.
 
+The **[Analysis tab](https://rlchess.xyz/#analysis)** is a free board with the same in-browser
+Stockfish: play moves for both sides, step through them, and see the engine's three best lines,
+an evaluation bar and its best move as an arrow. Paste a FEN or a PGN to start from it, or set up
+any position in the editor (pieces, side to move, castling rights, checked for legality). Review
+sends a game there at the current move, and solved puzzles link to their position.
+
 The site also teaches the game. The **[Learn tab](https://rlchess.xyz/#learn)** has 33
 interactive lessons (beginner, intermediate and advanced ideas; endgames, from mating with a
 lone queen or rook to king-and-pawn endings and the Lucena and Philidor rook endings; plus

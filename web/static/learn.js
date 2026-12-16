@@ -1147,6 +1147,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = LearnCore;
           <div class="ex-next">
             <button class="btn" data-act="nextpz">Next puzzle</button>
             <a class="text-link" href="#puzzles" data-go="puzzles">All puzzles</a>
+            <a class="text-link pz-analyse" href="#analysis/${pz.fen.replace(/ /g, '_')}" hidden>Analyse this position</a>
             ${pz.mine ? '<button type="button" class="text-link" data-act="removemine">Remove this puzzle</button>' : ''}
           </div>
         </div>
@@ -1181,6 +1182,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = LearnCore;
           $('.fb-sub').textContent += ` Daily puzzle done: ${st.current === 1 ? 'a 1-day streak. Come back tomorrow to grow it.' : `a ${st.current}-day streak.`}`;
         }
         $('[data-act=nextpz]').classList.add('primary');
+        $('.pz-analyse').hidden = false;          // only once solved: the engine would give it away
         ui.update(x);
       },
     };
