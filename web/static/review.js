@@ -6,9 +6,9 @@
 // every move is graded the way chess.com's Game Review grades it.
 //
 // How a move is graded
-//   For each position in the game the classical alpha-beta engine on the
-//   server (/analyze) scores EVERY legal move with a full window, so each
-//   score is exact. A move's win probability is the engine's, from the mover's
+//   Stockfish 19 (the lite build, run in this browser by static/sf.js) scores
+//   the top moves of each position and the move played. Centipawns become a win
+//   probability with the same curve the server uses, taken from the mover's
 //   side. The "loss" of a move is the best move's win probability minus the
 //   played move's. Thresholds on that loss give the familiar labels:
 //
@@ -31,9 +31,9 @@
 //     miss        the opponent had just made a mistake or blunder, and this
 //                 inaccuracy or mistake let the chance go
 //
-//   Key moments (every error, and every move that might be a Great or
-//   Brilliant) are then searched once more, one ply deeper, over just the
-//   top three moves and the move played, and graded on those deeper scores.
+//   Key moments (every error, every move that might be a Great or Brilliant,
+//   and moves just short of an inaccuracy) are then searched again, deeper,
+//   and graded on those scores.
 //
 //   Accuracy per player uses the Lichess formula on the same win
 //   probabilities, averaged half arithmetic, half harmonic (so one blunder
@@ -44,9 +44,13 @@
 // puzzles: they appear on the Puzzles tab under "From your games", stored in
 // this browser only.
 //
-// If the server can't be reached, positions are searched in the browser with
-// the Play tab's material search instead (shallower, so the labels are rougher)
-// and the page says so.
+// When a game follows an opening taught on the Learn tab, the review shows
+// where it left the lesson's lines and links to the line (matchLesson).
+//
+// If Stockfish can't run here, the site's own alpha-beta engine on the server
+// (/analyze) grades the game instead, with every legal move scored at depth 3,
+// and if that can't be reached either, the Play tab's material search does it
+// in the browser. The page says which engine was used.
 //
 // The pure core (labels, accuracy, eval text) needs neither the DOM nor
 // chess.js, so tests/review_core.test.js runs it under Node.
@@ -117,12 +121,39 @@
     if (mate != null && mate !== 0) return (mate > 0 ? 'M' : '\u2212M') + Math.abs(mate);
     if (cp == null) return '';
     if (Math.abs(cp) >= 9000) return cp > 0 ? 'M' : '\u2212M';
-    const p = cp / 100;
+    const p = Math.round(cp / 10) / 10;                    // rounded first, so -3 reads 0.0, not -0.0
     return (p > 0 ? '+' : p < 0 ? '\u2212' : '') + Math.abs(p).toFixed(1);
   }
   const cpToWp = cp => (Math.tanh(cp / 400) + 1) / 2;   // the server's own mapping (search.cp_to_win_probability)
 
-  const Core = { LABELS, SUMMARY_ORDER, T, classify, moveAccuracy, gameAccuracy, fmtEval, cpToWp };
+  // Where a game leaves the opening lines taught on the Learn tab.
+  //   keys   position key after 0, 1, 2... plies of the game
+  //   index  Map: position key -> [{ lesson, line, k }], the line's position
+  //          after k plies (only from the ply where the opening is recognisable)
+  // Positions are compared, not move orders, so transpositions count. Returns
+  // null, or { status, ply, lesson, lines, next, note } for the deepest match:
+  //   left   the move at index `ply` isn't one the lesson plays from there
+  //   done   the move at index `ply` was the last one of a whole line
+  //   inside the game ended, at move index `ply`, still in a line
+  function matchLesson(keys, sans, index) {
+    let i = keys.length - 1;
+    while (i > 0 && !index.has(keys[i])) i--;
+    if (i <= 0) return null;
+    const all = index.get(keys[i]), lesson = all[0].lesson, refs = all.filter(r => r.lesson === lesson);
+    const open = refs.filter(r => r.k < r.line.moves.length);
+    const out = (status, ply, from) => ({ status, ply, lesson, lines: [...new Set(from.map(r => r.line))],
+      next: [...new Set(open.map(r => r.line.moves[r.k][0]))], note: '' });
+    if (!open.length) return out('done', i - 1, refs);
+    if (i === keys.length - 1) return out('inside', i - 1, open);
+    const res = out('left', i, open);
+    for (const r of refs) {                          // the lesson's own words on this wrong move, if it has any
+      const label = Math.floor(r.k / 2) + 1 + (r.k % 2 ? '...' : '.') + sans[i];
+      if (r.line.wrong && r.line.wrong[label]) { res.note = r.line.wrong[label]; break; }
+    }
+    return res;
+  }
+
+  const Core = { LABELS, SUMMARY_ORDER, T, classify, moveAccuracy, gameAccuracy, fmtEval, cpToWp, matchLesson };
   root.ReviewCore = Core;
   if (typeof module !== 'undefined' && module.exports) module.exports = Core;
   if (typeof document === 'undefined') return;
@@ -204,22 +235,62 @@
   }
 
   // ------------------------------- opening book -------------------------------
+  const posKey = fen => fen.split(' ').slice(0, 3).join(' ');   // pieces, side to move, castling
+  function indexLine(index, lesson, line) {
+    const g = new Chess();
+    line.moves.forEach(([san], i) => {
+      g.move(san);
+      if (i + 1 < lesson.starts) return;
+      const key = posKey(g.fen());
+      if (!index.has(key)) index.set(key, []);
+      index.get(key).push({ lesson, line, k: i + 1 });
+    });
+  }
+  // -> { set: known move sequences, index: lesson positions for matchLesson }
   let bookPromise = null;
   function loadBook() {
     if (bookPromise) return bookPromise;
-    const set = new Set();
+    const set = new Set(), index = new Map();
     const addLine = sans => { for (let i = 1; i <= sans.length; i++) set.add(sans.slice(0, i).join(' ')); };
     if (typeof OPENINGS !== 'undefined') Object.keys(OPENINGS).forEach(k => addLine(k.split(' ')));
     bookPromise = fetch('static/learn/lessons.json').then(r => r.ok ? r.json() : null).then(d => {
-      ((d && d.lessons) || []).forEach(l => (l.lines || []).forEach(line => addLine(line.moves.map(m => m[0]))));
-      return set;
-    }).catch(() => set);
+      ((d && d.lessons) || []).forEach(l => (l.lines || []).forEach(line => {
+        addLine(line.moves.map(m => m[0]));
+        indexLine(index, l, line);
+      }));
+      return { set, index };
+    }).catch(() => { bookPromise = null; return { set, index }; });
     return bookPromise;
   }
 
   // ------------------------------- engine -------------------------------
-  const cache = new Map();          // depth|fen -> analysis
-  let useLocal = false;             // set once the server fails; the rest of the game is searched here
+  // mode: 'sf' Stockfish in this browser; 'server' the site's engine; 'local'
+  // the Play tab's material search. Each is the fallback for the one before.
+  let mode = 'sf';
+  const cache = new Map();          // engine, depth and position -> analysis
+  // `top` moves are scored at depth `first`; key moments again at depth `key`.
+  const SF = { 2: { first: 12, key: 15 }, 3: { first: 14, key: 18 } }, SF_TOP = 3, SF_KEY_TOP = 4, SF_ALL_DEPTH = 10;
+  let pool = null;
+  const getPool = () => pool || (pool = new StockfishPool());
+  function closePool() { if (pool) pool.close(); pool = null; }
+
+  // The best `top` moves and, if it isn't among them, `played`.
+  async function sfAnalyse(fen, depth, top, played) {
+    const g = new Chess(fen), legal = g.moves().length;
+    if (g.game_over()) return { gameOver: true, ranked: [] };
+    const key = ['F', depth, top, played, fen].join('|');
+    if (cache.has(key)) return cache.get(key);
+    const p = getPool();
+    const rows = await p.search(fen, { depth, multipv: Math.min(top, legal) });
+    if (played && !rows.some(r => r.uci === played)) rows.push(...await p.search(fen, { depth, moves: [played] }));
+    if (!rows.length) throw new Error('Stockfish returned no moves');
+    const ranked = rows.map(r => ({ uci: r.uci, san: playUci(fen, r.uci).san, cp: r.cp, mate: r.mate,
+      wp: r.mate == null ? cpToWp(r.cp) : r.mate > 0 ? 1 : 0 }));
+    ranked.sort((a, b) => b.wp - a.wp || (a.mate || 0) - (b.mate || 0));
+    const out = { gameOver: false, legal, ranked };
+    cache.set(key, out);
+    return out;
+  }
 
   async function serverAnalyse(fen, depth, signal, moves) {
     const body = { fen, top_n: 256, depth };
@@ -255,29 +326,35 @@
     return { gameOver: false, ranked };
   }
 
-  async function analyse(fen, depth, signal) {
-    const key = (useLocal ? 'L' : 'S') + depth + '|' + fen;
-    if (cache.has(key)) return cache.get(key);
+  async function analyse(p, depth, signal) {
+    const fen = p.fenBefore;
+    if (mode === 'sf') return sfAnalyse(fen, SF[depth].first, SF_TOP, p.uci);
+    const key = () => (mode === 'local' ? 'L' : 'S') + depth + '|' + fen;
+    if (cache.has(key())) return cache.get(key());
     let out;
-    if (!useLocal) {
+    if (mode === 'server') {
       try { out = await serverAnalyse(fen, depth, signal); }
       catch (e) {
-        if (signal && signal.aborted) throw e;
+        if (signal.aborted) throw e;
         try { out = await serverAnalyse(fen, depth, signal); }        // one retry: a cold start can time out
-        catch (e2) { if (signal && signal.aborted) throw e2; useLocal = true; }
+        catch (e2) { if (signal.aborted) throw e2; mode = 'local'; }
       }
     }
-    if (useLocal) {
+    if (!out) {
       await new Promise(r => setTimeout(r, 0));                        // let the progress bar paint
       out = localAnalyse(fen, Math.min(depth, 2));
     }
-    cache.set((useLocal ? 'L' : 'S') + depth + '|' + fen, out);
+    cache.set(key(), out);
     return out;
   }
 
-  // A deeper look at a few candidate moves (server only). Null if it fails:
-  // the first-pass grade then simply stands.
-  async function deepAnalyse(fen, depth, moves, signal) {
+  // A deeper look at a key moment. Null if it fails: the first-pass grade then
+  // simply stands.
+  async function deepAnalyse(m, A, depth, signal) {
+    const fen = m.p.fenBefore;
+    if (mode === 'sf') return sfAnalyse(fen, SF[depth].key, SF_KEY_TOP, m.p.uci).catch(() => null);
+    const moves = [...new Set(A.ranked.slice(0, 3).map(r => r.uci).concat(m.p.uci))];
+    depth += 1;
     const key = 'D' + depth + '|' + fen + '|' + moves.join(',');
     if (cache.has(key)) return cache.get(key);
     try {
@@ -285,7 +362,7 @@
       cache.set(key, out);
       return out;
     } catch (e) {
-      if (signal && signal.aborted) throw e;
+      if (signal.aborted) throw e;
       return null;
     }
   }
@@ -321,6 +398,7 @@
   //     mover has a forced mate, is scored as winning, with that mate distance.
   // Only mates are carried back: they are exact, so this can't mix the odd/even
   // swing of ordinary scores at different depths into the grades.
+  const legalCount = A => A.legal || A.ranked.length;   // Stockfish lists only some of the moves
   function mateHindsight(game, analyses) {
     const n = game.plies.length, adj = new Array(n).fill(null);
     const top = k => { const A = analyses[k]; return A && !A.gameOver && A.ranked.length ? A.ranked[0] : null; };
@@ -338,7 +416,7 @@
       if (theirs && theirs.mate > 0) { adj[i] = { wp: 0, cp: -10000, mate: -theirs.mate }; continue; }
       if (i + 1 >= n) continue;
       const reply = playedAt(i + 1), replyBest = top(i + 1);
-      const replyOk = reply && replyBest && (analyses[i + 1].ranked.length === 1 || reply.wp >= replyBest.wp - T.excellent);
+      const replyOk = reply && replyBest && (legalCount(analyses[i + 1]) === 1 || reply.wp >= replyBest.wp - T.excellent);
       const ours = replyOk ? mateFor(i + 2) : null;
       if (ours) adj[i] = { wp: 1, cp: 10000, mate: ours + 1 };
     }
@@ -353,7 +431,7 @@
       const A = analyses[i];
       const mover = p.color === 'w' ? names.w : names.b, opp = p.color === 'w' ? names.b : names.w;
       const key = game.plies.slice(0, i + 1).map(x => x.san).join(' ');
-      inBook = inBook && book.has(key);
+      inBook = inBook && book.set.has(key);
       const out = { ply: i, p, mover, opp, label: null, best: null, played: null, accuracy: null };
       moves.push(out);
       if (!A || A.gameOver || !A.ranked.length) return;
@@ -362,7 +440,8 @@
       const best = R[0], alt = R.find(r => r.uci !== p.uci) || null;   // best move other than the one played
       const raw = R.find(r => r.uci === p.uci);
       if (!raw) return;
-      out.full = A.ranked; out.deepList = R === A.deep ? A.deep : null;
+      // For retries: the list graded on, and every legal move (with Stockfish, see ensureFull).
+      out.full = A.legal ? null : A.ranked; out.deepList = A.legal || R === A.deep ? R : null;
       const played = adj[i] ? Object.assign({}, raw, adj[i]) : raw;
       out.hindsight = !!adj[i];
       const prev = moves[i - 1];
@@ -370,7 +449,7 @@
       out.best = best; out.played = played;
       const bestWp = Math.max(best.wp, played.wp);
       out.label = classify({
-        legal: A.ranked.length, bestWp, playedWp: played.wp, secondWp: alt ? alt.wp : null,
+        legal: legalCount(A), bestWp, playedWp: played.wp, secondWp: alt ? alt.wp : null,
         isBest: played.uci === best.uci, book: inBook, isRecapture, givesMate: /#$/.test(p.san),
         sacrifice: isSacrifice(p), prevLabel: prev ? prev.label : null,
       });
@@ -411,7 +490,9 @@
       SUMMARY_ORDER.forEach(k => { counts[k] = mine.filter(m => m.label === k).length; });
       summary[c] = { counts, accuracy: gameAccuracy(mine.map(m => m.accuracy)) };
     });
-    return { moves, evals, summary };
+    const lesson = game.standardStart
+      ? matchLesson([game.startFen].concat(game.plies.map(p => p.fenAfter)).map(posKey), game.plies.map(p => p.san), book.index) : null;
+    return { moves, evals, summary, lesson };
   }
 
   // One or two plain sentences on why the move got its label.
@@ -480,7 +561,8 @@
     controller = new AbortController();
     const signal = controller.signal;
     const depth = +$('rvDepth').value || 3;
-    useLocal = false;                                      // try the server again on every new review
+    closePool();                                           // stops a review still running
+    mode = 'sf';                                           // try Stockfish again on every new review
     names = {
       w: opts.names ? opts.names.w : (g.headers.White && g.headers.White !== '?' ? g.headers.White : 'White'),
       b: opts.names ? opts.names.b : (g.headers.Black && g.headers.Black !== '?' ? g.headers.Black : 'Black'),
@@ -490,54 +572,61 @@
     const prog = $('rvProgress');
     prog.hidden = false; $('rvGo').disabled = true;
     const total = g.plies.length;
-    let done = 0;
-    const tick = () => {
-      $('rvBar').style.width = Math.round(100 * done / total) + '%';
-      $('rvProgText').textContent = `Analysing ${done} of ${total} positions` + (useLocal ? ' in your browser\u2026' : '\u2026');
+    const say = (done, of, text) => {
+      if (myRun !== run) return;
+      $('rvBar').style.width = Math.round(100 * done / of) + '%';
+      $('rvProgText').textContent = text;
     };
-    tick();
+    say(0, 1, 'Loading Stockfish\u2026');
     const book = await loadBook();
-    const analyses = new Array(total);
-    let next = 0, failed = null;
-    const worker = async () => {
-      while (next < total && !failed && myRun === run) {
-        const i = next++;
-        try { analyses[i] = await analyse(g.plies[i].fenBefore, depth, signal); }
-        catch (e) { failed = e; return; }
-        done++; if (myRun === run) tick();
-      }
-    };
-    await Promise.all(Array.from({ length: 4 }, worker));
+    try { await getPool().ready(); } catch (e) { if (myRun === run) { closePool(); mode = 'server'; } }
     if (myRun !== run) return;                             // cancelled or superseded
-    prog.hidden = true; $('rvGo').disabled = false;
-    if (failed) { setError(signal.aborted ? '' : 'The engine couldn\u2019t analyse this game: ' + failed.message); return; }
 
-    // Second pass: re-check the key moments one ply deeper, on the top three
-    // moves and the one played. Errors, and possible Great or Brilliant moves.
+    // Run `job` over the list, a few at a time. Resolves to the error, if one stopped it.
+    const each = async (list, job) => {
+      let next = 0, failed = null;
+      await Promise.all(Array.from({ length: 4 }, async () => {
+        while (next < list.length && !failed && myRun === run) {
+          try { await job(list[next++]); } catch (e) { failed = failed || e; }
+        }
+      }));
+      return failed;
+    };
+    let analyses, failed;
+    const firstPass = () => {
+      let done = 0;
+      analyses = new Array(total);
+      const tick = () => say(done, total, `Analysing ${done} of ${total} positions` + (mode === 'local' ? ' in your browser\u2026' : '\u2026'));
+      tick();
+      return each([...g.plies.keys()], async i => { analyses[i] = await analyse(g.plies[i], depth, signal); done++; tick(); });
+    };
+    failed = await firstPass();
+    if (failed && mode === 'sf' && myRun === run) {        // never mix two engines' scores in one game
+      closePool(); mode = 'server';
+      failed = await firstPass();
+    }
+    if (myRun !== run) return;
+    prog.hidden = true; $('rvGo').disabled = false;
+    if (failed) { setError('The engine couldn\u2019t analyse this game: ' + failed.message); return; }
+
+    // Second pass: re-check the key moments deeper. Errors, possible Great or
+    // Brilliant moves and, with Stockfish, moves just short of an inaccuracy.
     let rechecked = 0;
-    const deepDepth = depth + 1;
-    if (!useLocal) {
-      const first = buildReview(g, analyses, book, names);
-      const keys = first.moves.filter(m => m.label && (ERRORS.includes(m.label) || m.label === 'great' || m.label === 'brilliant'));
+    const deepDepth = mode === 'sf' ? SF[depth].key : depth + 1;
+    if (mode !== 'local') {
+      const close = m => mode === 'sf' && m.label === 'good' && m.best.wp - m.played.wp >= 0.03;
+      const keys = buildReview(g, analyses, book, names).moves
+        .filter(m => m.label && (ERRORS.includes(m.label) || m.label === 'great' || m.label === 'brilliant' || close(m)));
       if (keys.length) {
-        let k = 0, kd = 0;
+        let kd = 0;
         prog.hidden = false; $('rvGo').disabled = true;
-        const tick2 = () => {
-          $('rvBar').style.width = Math.round(100 * kd / keys.length) + '%';
-          $('rvProgText').textContent = `Double-checking ${keys.length} key moment${keys.length > 1 ? 's' : ''} at depth ${deepDepth}: ${kd} done\u2026`;
-        };
+        const tick2 = () => say(kd, keys.length, `Double-checking ${keys.length} key moment${keys.length > 1 ? 's' : ''} at depth ${deepDepth}: ${kd} done\u2026`);
         tick2();
-        const worker2 = async () => {
-          while (k < keys.length && myRun === run) {
-            const m = keys[k++], A = analyses[m.ply];
-            const cands = [...new Set(A.ranked.slice(0, 3).map(r => r.uci).concat(m.p.uci))];
-            let d = null;
-            try { d = await deepAnalyse(m.p.fenBefore, deepDepth, cands, signal); } catch (e) { return; }
-            if (d && !d.gameOver && d.ranked.length) { A.deep = d.ranked; rechecked++; }
-            kd++; if (myRun === run) tick2();
-          }
-        };
-        await Promise.all(Array.from({ length: 4 }, worker2));
+        await each(keys, async m => {
+          const A = analyses[m.ply], d = await deepAnalyse(m, A, depth, signal);
+          if (d && !d.gameOver && d.ranked.length) { A.deep = d.ranked; rechecked++; }
+          kd++; tick2();
+        });
         if (myRun !== run) return;
         prog.hidden = true; $('rvGo').disabled = false;
       }
@@ -546,10 +635,12 @@
     game = g;
     exitRetry(false);
     review = buildReview(g, analyses, book, names);
-    $('rvEngineNote').textContent = useLocal
-      ? 'The engine server couldn\u2019t be reached, so this was analysed in your browser at depth 2. Labels are rougher than usual.'
-      : `Analysed by the classical alpha-beta engine at depth ${depth}, every legal move scored` +
-        (rechecked ? `; ${rechecked} key moment${rechecked > 1 ? 's' : ''} re-checked at depth ${deepDepth}.` : '.');
+    const again = rechecked ? `; ${rechecked} key moment${rechecked > 1 ? 's' : ''} re-checked at depth ${deepDepth}.` : '.';
+    $('rvEngineNote').textContent = mode === 'sf'
+      ? `Analysed by Stockfish 19 (lite) in your browser at depth ${SF[depth].first}${again}`
+      : mode === 'server'
+        ? `Stockfish couldn\u2019t run in this browser, so this was analysed by the site\u2019s own engine at depth ${depth}${again} It misses more than Stockfish does.`
+        : 'Neither Stockfish nor the engine server was available, so this was analysed by a simple search at depth 2. Labels are rougher than usual.';
     $('rvSaved').textContent = '';
     showStage('result');
     renderSummary();
@@ -562,6 +653,7 @@
   function cancel() {
     run++;
     if (controller) controller.abort();
+    closePool();
     $('rvProgress').hidden = true; $('rvGo').disabled = false;
   }
 
@@ -624,13 +716,34 @@
     $('rvNext').disabled = $('rvLast').disabled = ply === game.plies.length;
   }
 
+  // The lesson line the game followed, on the start card and on the move that
+  // left it (or finished it).
+  function lessonHtml(m) {
+    const L = review.lesson;
+    if (!L || (m && m.ply !== L.ply)) return '';
+    const one = L.lines.length === 1 ? L.lines[0] : null;
+    const title = `<strong>${esc(L.lesson.title)}</strong>`;
+    const what = one ? `<strong>${esc(one.name)}</strong>, from the lesson ${title}` : `the lines in the lesson ${title}`;
+    const next = L.next.slice(0, 4).map(x => `<strong>${esc(x)}</strong>`).join(', ').replace(/, ([^,]*)$/, ' or $1');
+    const at = review.moves[L.ply], href = `#learn/lessons/${esc(L.lesson.id)}${one ? '/' + esc(one.id) : ''}`;
+    let text;
+    if (!m) {
+      text = `This game followed ${what}` + (L.status === 'left' ? `, until <strong>${esc(moveLabel(at))}</strong>.` : L.status === 'done' ? ', to the end.' : '.');
+    } else if (L.status === 'left') text = `Here the game leaves ${what}. The lesson plays ${next}.${L.note ? ' ' + esc(L.note) : ''}`;
+    else if (L.status === 'done') text = `That completes ${what}.`;
+    else text = `The game was still following ${what}.`;
+    return `<div class="rv-lesson"><p class="rv-coach-text">${text}</p><div class="rv-retry-actions">` +
+      `<a class="btn ghost" href="${href}">${one ? 'Study this line' : 'Open the lesson'}</a>` +
+      (!m && L.status === 'left' ? '<button class="btn ghost" data-act="leftbook">Show that move</button>' : '') + '</div></div>';
+  }
+
   function renderCoach(m) {
     const box = $('rvCoach');
     if (!m) {
       const opening = typeof findOpening === 'function' && game.standardStart ? findOpening(game.plies.map(p => p.san)) : '';
       box.className = 'rv-coach';
       box.innerHTML = `<p class="rv-coach-head">Starting position</p><p class="rv-coach-text">${
-        opening ? `Opening: <strong>${esc(opening)}</strong>. ` : ''}Step through the game with the arrows or the \u2190 \u2192 keys, or jump to a move below.</p>`;
+        opening ? `Opening: <strong>${esc(opening)}</strong>. ` : ''}Step through the game with the arrows or the \u2190 \u2192 keys, or jump to a move below.</p>` + lessonHtml(null);
       return;
     }
     const L = m.label ? LABELS[m.label] : null;
@@ -639,7 +752,7 @@
     box.innerHTML = `<p class="rv-coach-head">${L ? `<span class="rv-badge inline rv-${m.label}">${L.icon}</span>${esc(L.name)}` : 'Not graded'}` +
       `<span class="rv-coach-eval">${e.final ? esc(e.final) : esc(fmtEval(e.cp, e.mate) || '0.0')}</span></p>` +
       `<p class="rv-coach-text">${m.text}</p>` +
-      (ERRORS.includes(m.label) && m.best ? '<div class="rv-retry-actions"><button class="btn ghost" data-act="retry">Retry this move</button></div>' : '');
+      (ERRORS.includes(m.label) && m.best ? '<div class="rv-retry-actions"><button class="btn ghost" data-act="retry">Retry this move</button></div>' : '') + lessonHtml(m);
   }
 
   function renderSummary() {
@@ -756,6 +869,14 @@
       : loss < T.inaccuracy ? 'inaccuracy' : loss < T.mistake ? 'mistake' : 'blunder';
     return { r, loss, label };
   }
+  // Stockfish scores only the top moves and the one played. Before judging any
+  // other, score every legal move once, less deeply. If that fails, judge()
+  // just doesn't know the move.
+  function ensureFull(m) {
+    if (m.full) return Promise.resolve();
+    return m.filling || (m.filling = sfAnalyse(m.p.fenBefore, SF_ALL_DEPTH, 256, null)
+      .then(A => { m.full = A.ranked; }, () => { m.filling = null; }));
+  }
   const isFound = (m, uci) => { const j = uci !== m.p.uci && judge(m, uci); return !!(j && OK.includes(j.label)); };
   const article = w => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w;
   const moveLabel = m => `${Math.ceil((m.ply + 1) / 2)}${m.p.color === 'w' ? '.' : '…'} ${m.p.san}`;
@@ -790,6 +911,7 @@
     rb.load(m.p.fenBefore, m.p.color);
     if (m.ply > 0) { const pp = game.plies[m.ply - 1]; rb.last = { from: pp.from, to: pp.to }; }
     rb.setLocked(false); rb.render();
+    ensureFull(m);                                         // ready by the time a move is tried
     ply = m.ply + 1;                                       // highlight the game move being retried
     highlightMoveList(); renderGraphCursor();
     const r = $('rvRetryHost').getBoundingClientRect();
@@ -816,10 +938,15 @@
       (others ? `<button class="btn${retry.solved ? ' primary' : ' ghost'}" data-act="nextmistake">Next mistake</button>` : '') +
       '<button class="btn ghost" data-act="exit">Back to review</button></div>';
   }
-  function onRetryMove(mv) {
+  async function onRetryMove(mv) {
     if (!retry || retry.solved) return;
-    const m = retry.m, uci = mv.from + mv.to + (mv.promotion || '');
+    const mine = retry, m = retry.m, uci = mv.from + mv.to + (mv.promotion || '');
     const bestSan = esc(m.best.san), san = esc(mv.san);
+    if (!judge(m, uci)) {
+      rb.setLocked(true);
+      await ensureFull(m);
+      if (retry !== mine || retry.solved) return;          // left, or asked for the answer, meanwhile
+    }
     if (isFound(m, uci)) {
       retry.solved = true;
       rb.mark(mv.to, 'good'); rb.setLocked(true);
@@ -834,7 +961,8 @@
     rb.mark(mv.to, 'bad'); rb.setLocked(true); rb.render();
     const j = judge(m, uci);
     const why = uci === m.p.uci ? `<strong>${san}</strong> is the move from the game.`
-      : `<strong>${san}</strong> would be ${article(LABELS[j ? j.label : 'mistake'].name.toLowerCase())} too.`;
+      : j ? `<strong>${san}</strong> would be ${article(LABELS[j.label].name.toLowerCase())} too.`
+      : `<strong>${san}</strong> isn’t one of the engine’s top moves.`;
     renderRetryCoach('bad', why + (retry.tries >= 2 && !retry.hint ? ' Stuck? Try a hint.' : ' Try again.'));
     setTimeout(() => {
       if (!retry || retry.m !== m || retry.solved) return;
@@ -903,9 +1031,16 @@
     const c = bottomColor();
     return review.moves.filter(m => ['mistake', 'miss', 'blunder'].includes(m.label) && m.best && m.p.color === c);
   }
-  function saveMistakes() {
-    const list = puzzleCandidates();
+  async function saveMistakes() {
+    const list = puzzleCandidates(), from = review;
     if (!list.length) return;
+    if (list.some(m => !m.full)) {                         // a puzzle accepts every good move, so score them all
+      $('rvSave').disabled = true;
+      $('rvSaved').textContent = 'Checking for other good answers…';
+      await Promise.all(list.map(ensureFull));
+      $('rvSave').disabled = false;
+      if (review !== from) return;
+    }
     const mine = loadMine(), have = new Set(mine.map(p => p.id));
     let added = 0;
     list.forEach(m => { const pz = toPuzzle(m); if (!have.has(pz.id)) { mine.push(pz); have.add(pz.id); added++; } });
@@ -941,6 +1076,7 @@
     const b = e.target.closest('[data-act]'); if (!b) return;
     const act = b.dataset.act;
     if (act === 'retry') { const m = review.moves[ply - 1]; if (m) enterRetry(m, false); }
+    else if (act === 'leftbook') goTo(review.lesson.ply + 1);
     else if (!retry) return;
     else if (act === 'hint') retryHint();
     else if (act === 'answer') retryAnswer();

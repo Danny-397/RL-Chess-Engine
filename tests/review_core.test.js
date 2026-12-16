@@ -61,4 +61,27 @@ assert.strictEqual(C.fmtEval(-10000, -2), '\u2212M2');
 assert(Math.abs(C.cpToWp(0) - 0.5) < 1e-12);
 assert(Math.abs(C.cpToWp(400) - (Math.tanh(1) + 1) / 2) < 1e-12);
 
+// Near-level scores don't show a signed zero.
+assert.strictEqual(C.fmtEval(-3, null), '0.0');
+assert.strictEqual(C.fmtEval(-6, null), '\u22120.1');
+
+// Opening lessons: positions are plain strings here ('a1' = line a after 1 ply).
+const line = (id, moves, wrong) => ({ id, wrong, moves: moves.split(' ').map(s => [s, '']) });
+const lesson = { id: 'op' }, A = line('a', 'e4 c5 Nf3 d6', { '2...g6': 'A note.' }), B = line('b', 'e4 c5 c3 d5');
+const at = (l, k) => ({ lesson, line: l, k });
+const index = new Map([['c5', [at(A, 2), at(B, 2)]], ['a3', [at(A, 3)]], ['a4', [at(A, 4)]]]);
+const match = (keys, sans) => C.matchLesson(keys, sans, index);
+const ids = r => r.lines.map(l => l.id).join();
+// Left while two lines were still possible, then left one line, with its note.
+let r = match(['s', 'e4', 'c5', 'x'], ['e4', 'c5', 'Bc4']);
+assert.deepStrictEqual([r.status, r.ply, ids(r), r.next, r.note], ['left', 2, 'a,b', ['Nf3', 'c3'], '']);
+r = match(['s', 'e4', 'c5', 'a3', 'x', 'y'], ['e4', 'c5', 'Nf3', 'g6', 'd4']);
+assert.deepStrictEqual([r.status, r.ply, ids(r), r.next, r.note], ['left', 3, 'a', ['d6'], 'A note.']);
+// Played a whole line; game over inside a line; reached by another move order; never reached.
+r = match(['s', 'e4', 'c5', 'a3', 'a4', 'x'], ['e4', 'c5', 'Nf3', 'd6', 'd4']);
+assert.deepStrictEqual([r.status, r.ply, ids(r)], ['done', 3, 'a']);
+assert.strictEqual(match(['s', 'e4', 'c5', 'a3'], ['e4', 'c5', 'Nf3']).status, 'inside');
+assert.strictEqual(match(['s', 'Nf3', 'q', 'a3', 'x'], ['Nf3', 'c5', 'e4', 'g6']).ply, 3);
+assert.strictEqual(match(['s', 'x', 'y'], ['d4', 'd5']), null);
+
 console.log('review core: all tests passed');

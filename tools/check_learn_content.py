@@ -112,6 +112,9 @@ def check_lines(les: dict, problems: list[str]) -> None:
     lid, side = les.get("id"), les.get("side")
     if side not in ("w", "b"):
         problems.append(f"lesson {lid}: lines need a side (w or b)"); return
+    starts = les.get("starts")           # plies until the opening is recognisable (Game Review links)
+    if not isinstance(starts, int) or not 1 <= starts <= min(len(ln.get("moves") or []) for ln in les["lines"]):
+        problems.append(f"lesson {lid}: starts must be a ply number every line reaches")
     ids: set[str] = {"challenges"}       # the route name the challenges use
     noted: set[str] = set()              # positions explained so far in this lesson
     for ln in les["lines"]:

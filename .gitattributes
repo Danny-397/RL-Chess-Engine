@@ -4,4 +4,8 @@
 # Treat these as binary (never touch line endings / never diff as text).
 *.pt binary
 *.png binary
+*.wasm binary
 *.ipynb -text
+
+# Third-party Stockfish build, kept byte for byte.
+web/static/stockfish/*.js -text -diff linguist-vendored

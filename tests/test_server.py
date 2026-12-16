@@ -16,6 +16,11 @@ def test_depth_and_top_n_are_capped(monkeypatch):
     assert seen == {"depth": 1, "top_n": 1}
 
 
+def test_stockfish_is_served_as_wasm():
+    """Browsers will not stream-compile it under any other type."""
+    assert server.mimetypes.guess_type("stockfish-19-lite-single.wasm")[0] == "application/wasm"
+
+
 def test_the_ui_depths_pass_through_unchanged(monkeypatch):
     seen = []
     monkeypatch.setattr(search, "analyze", lambda board, depth, top_n, **kw: seen.append(depth) or {})

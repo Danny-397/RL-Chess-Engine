@@ -81,6 +81,7 @@ async def edge_cache(request: Request, call_next):
 # Python's MIME table lacks .woff2 on some systems, which served the self-hosted
 # fonts as application/octet-stream.
 mimetypes.add_type("font/woff2", ".woff2")
+mimetypes.add_type("application/wasm", ".wasm")   # Stockfish, for the Review tab
 
 _STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 app.mount("/static", StaticFiles(directory=_STATIC_DIR), name="static")

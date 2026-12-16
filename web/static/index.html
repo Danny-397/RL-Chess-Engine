@@ -789,6 +789,7 @@ main:focus { outline: none; }
   .rv-coach-eval { margin-left: auto; font: 600 13px var(--sans); font-variant-numeric: tabular-nums; color: var(--ink-2);
     background: rgba(236,216,180,.07); padding: 2px 8px; border-radius: 2px; }
   .rv-coach-text { font-size: 14.5px; line-height: 1.55; color: var(--ink-2); }
+  .rv-lesson { margin-top: var(--s-4); padding-top: var(--s-3); border-top: 1px solid var(--rule); }
   .rv-moves { max-height: 232px; }
   .rv-moves .row { grid-template-columns: 34px 1fr 1fr; }
   .rv-mv { display: inline-flex; align-items: center; gap: 6px; width: 100%; padding: 2px 6px; margin: -2px 0; border: 0; border-radius: 2px;
@@ -1067,7 +1068,7 @@ main:focus { outline: none; }
           <span class="rv-progtext" id="rvProgText" aria-live="polite"></span>
           <button class="text-link" id="rvCancel" type="button">Cancel</button>
         </div>
-        <p class="fine rv-fine">Each position is searched by the classical alpha-beta engine, every legal move scored. A 40-move game takes up to a minute on Thorough; Fast is about three times quicker. The engine looks about three moves ahead, so it can misjudge a deep sacrifice.</p>
+        <p class="fine rv-fine">Graded by Stockfish 19 (lite), running in your browser: the first review downloads about 2&nbsp;MB. A 40-move game takes about a minute on Thorough and 20 seconds on Fast, longer on a phone. Stockfish is free software under the GPL: <a href="static/stockfish/Copying.txt">licence</a>, <a href="https://github.com/nmrugg/stockfish.js/tree/v19.0.2">source</a>.</p>
       </div>
 
       <div class="rv-result" id="rvResult" hidden>
@@ -2751,6 +2752,7 @@ function initReplay() {
 }
 </script>
 <script src="static/learn.js"></script>
+<script src="static/sf.js"></script>
 <script src="static/review.js"></script>
 </body>
 </html>

@@ -76,17 +76,18 @@ knowledge is on by default at play time: the network's search blends in a materi
 
 The **[Review tab](https://rlchess.xyz/#review)** grades a whole game move by move, the way
 chess.com's Game Review does. Paste a PGN or a plain move list (move numbers, comments,
-variations and UCI moves are all accepted), or press *Review this game* on the Play tab. The
-classical engine scores every legal move in every position, and the gap between the best move
-and the one played gives each move a label: Brilliant, Great, Best, Excellent, Good, Book,
-Inaccuracy, Mistake, Miss or Blunder. You get an accuracy score per player, a win-probability
-graph, the engine's preferred move drawn on the board, a one-line explanation for each move,
-and an annotated PGN to copy. Key moments (every error, and every possible Great or Brilliant
-move) are searched again one ply deeper over the top candidates, and forced mates the game itself
-reveals are carried back to the move that started them, so a combination past the engine's
-horizon is still credited. After a review you can **retry** any mistake on the board (with hints
-and the answer), practise one player's mistakes in a row, and **save them as puzzles**: they show
-up on the Puzzles tab under *From your games*, kept in your browser. The
+variations and UCI moves are all accepted), or press *Review this game* on the Play tab.
+[Stockfish 19](web/static/stockfish/README.md) (the 2 MB "lite" build) runs in your own
+browser, and the gap between its best move and the one played gives each move a label:
+Brilliant, Great, Best, Excellent, Good, Book, Inaccuracy, Mistake, Miss or Blunder. You get an
+accuracy score per player, a win-probability graph, the engine's preferred move drawn on the
+board, a one-line explanation for each move, and an annotated PGN to copy. Key moments (every
+error, every possible Great or Brilliant move, and close calls) are searched again, deeper. If
+the game followed an opening taught on the Learn tab, the review shows **where it left the
+lesson's line** and links to it. If Stockfish can't run, the site's own classical engine grades
+the game instead, and the page says so. After a review you can **retry** any mistake on the
+board (with hints and the answer), practise one player's mistakes in a row, and **save them as
+puzzles**: they show up on the Puzzles tab under *From your games*, kept in your browser. The
 grading rules are documented at the top of `web/static/review.js` and unit-tested in
 `tests/review_core.test.js`.
 

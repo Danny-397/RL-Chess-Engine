@@ -244,6 +244,7 @@
       "id": "opening-italian",
       "level": "openings",
       "side": "w",
+      "starts": 5,
       "title": "The Italian Game",
       "summary": "1.e4 e5 2.Nf3 Nc6 3.Bc4: quick development and a bishop aimed at f7.",
       "body": [
@@ -428,6 +429,7 @@
       "id": "opening-queens-gambit",
       "level": "openings",
       "side": "w",
+      "starts": 3,
       "title": "The Queen's Gambit",
       "summary": "1.d4 d5 2.c4: offer a wing pawn to win control of the center.",
       "body": [
@@ -568,6 +570,7 @@
       "id": "opening-london",
       "level": "openings",
       "side": "w",
+      "starts": 3,
       "title": "The London System",
       "summary": "1.d4 and 2.Bf4: one solid setup against almost anything.",
       "body": [
@@ -693,6 +696,7 @@
       "id": "opening-catalan",
       "level": "openings",
       "side": "w",
+      "starts": 5,
       "title": "The Catalan Opening",
       "summary": "1.d4 Nf6 2.c4 e6 3.g3: a Queen's Gambit with the bishop on the long diagonal.",
       "body": [
@@ -833,6 +837,7 @@
       "id": "opening-sicilian",
       "level": "openings",
       "side": "b",
+      "starts": 2,
       "title": "The Sicilian Defence",
       "summary": "Answer 1.e4 with 1...c5 and fight for the center from the side. Eight lines, including the Najdorf and the Dragon, then four challenges.",
       "body": [
@@ -1093,6 +1098,7 @@
       "id": "opening-caro-kann",
       "level": "openings",
       "side": "b",
+      "starts": 2,
       "title": "The Caro-Kann Defence",
       "summary": "Answer 1.e4 with 1...c6: a solid center and a free light-squared bishop.",
       "body": [
@@ -1298,6 +1304,7 @@
       "id": "opening-kings-indian",
       "level": "openings",
       "side": "b",
+      "starts": 4,
       "title": "The King's Indian Defence",
       "summary": "Answer 1.d4 with ...Nf6, ...g6 and ...Bg7, then strike with ...e5.",
       "body": [
