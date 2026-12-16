@@ -1255,6 +1255,55 @@
         ]
       ],
       "explain": "38.Qg8+ Ke7 39.Qxd8+ Ke6 40.Qd6#, checkmate. Every move is check, so the defender never gets a free move."
+    },
+    {
+      "id": "p69", "level": "beginner", "themes": ["Skewer"],
+      "fen": "8/8/8/8/3k3q/8/6PP/R5K1 w - - 0 1",
+      "line": ["a1a4", "d4d5", "a4h4"],
+      "hints": [["Black's king and queen stand on the same rank.", "Check the king along the fourth rank."], ["The king has stepped aside. Take what was behind it."]],
+      "wrong": {"a1d1": "Rd1+ is check, but nothing stands behind the king on the d-file. Look along the ranks."},
+      "explain": "1.Ra4+ is a skewer: the rook checks the king along the fourth rank, the king has to step off it, and 2.Rxh4 wins the queen that stood behind it."
+    },
+    {
+      "id": "p70", "level": "intermediate", "themes": ["Skewer"],
+      "fen": "8/8/B7/3k4/8/8/2K2P2/7r w - - 0 1",
+      "line": ["a6b7", "d5d4", "b7h1"],
+      "hints": [["Black's king on d5 and rook on h1 share the long diagonal.", "Check the king from the far end of that diagonal."], ["The king has moved off the diagonal. Take the rook."]],
+      "wrong": {"a6c4": "Bc4+ is check, but the king simply takes the bishop: it's undefended."},
+      "explain": "1.Bb7+ checks along the long diagonal from b7 to h1. The king must step off it, and 2.Bxh1 wins the rook behind it. Bishop and pawn against a bare king is an easy win."
+    },
+    {
+      "id": "p71", "level": "intermediate", "themes": ["Skewer"],
+      "fen": "2r5/6pp/p3k3/1pb5/8/7P/5PP1/3Q2K1 w - - 0 1",
+      "line": ["d1g4", "e6d6", "g4c8"],
+      "hints": [["Black's king on e6 and rook on c8 are on the same diagonal.", "Check from g4."], ["Nothing could block the check. Collect the rook."]],
+      "wrong": {"d1d7": "Qd7+ is check, but the king just steps away and nothing is won.", "d1b3": "Qb3+ is check, but ...Kd6 or ...Ke7 and nothing is won. Check along the other diagonal."},
+      "explain": "1.Qg4+ checks along the diagonal from g4 through f5 and e6 to c8. No black piece can block on f5, so the king must leave the diagonal, and 2.Qxc8 wins the rook behind it."
+    },
+    {
+      "id": "p72", "level": "advanced", "themes": ["Endgame"],
+      "fen": "8/ppp5/6k1/PPP5/8/8/8/7K w - - 0 1",
+      "line": ["b5b6", "c7b6", "a5a6", "b7a6", "c5c6"],
+      "hints": [["Three pawns against three, and Black's king is far away. Break through.", "Sacrifice the middle pawn first."], ["Offer the a-pawn as well.", "a6."], ["One pawn is through. Push it."]],
+      "wrong": {"h1g2": "Kg2 is too slow: Black's king comes across and White ends up worse. Break through now.", "h1g1": "Kg1 is too slow: Black's king comes across and White ends up worse. Break through now.", "a5a6": "1.a6? lets Black take and keep the pawns blocked. The breakthrough starts with the middle pawn.", "c5c6": "1.c6? lets Black take and keep the pawns blocked. The breakthrough starts with the middle pawn."},
+      "explain": "1.b6! is the classic breakthrough. If 1...cxb6 2.a6! bxa6 3.c6, and if 1...axb6 2.c6! bxc6 3.a6. Either way one white pawn is through, and Black's king on g6 is one move too far away to catch it."
+    },
+    {
+      "id": "p73", "level": "advanced", "themes": ["Fork", "Promotion"],
+      "fen": "8/4P1k1/3q4/8/8/8/6PP/7K w - - 0 1",
+      "line": ["e7e8n", "g7f7", "e8d6"],
+      "hints": [["A new queen on e8 would not give check. Which piece would?", "Promote to a knight: from e8 it attacks g7 and d6."], ["Take the queen."]],
+      "wrong": {"e7e8q": "8=Q?? lets Black check first: ...Qd1+ Qe1 Qxe1 is mate on your back rank. Promote with check instead.", "e7e8r": "A rook on e8 gives no check, and ...Qd1+ mates on your back rank. Promote with check instead."},
+      "explain": "1.e8=N+! promotes to a knight with check, forking the king on g7 and the queen on d6. After the king moves, 2.Nxd6 leaves White a knight and two pawns up. Promoting to a queen instead loses: Black checks first with ...Qd1+ and mates on the back rank."
+    },
+    {
+      "id": "p74", "level": "advanced", "themes": ["In-between move"],
+      "fen": "r1b1kb1r/1p4pp/4pp2/p1p5/q2n1Q2/2NP3P/1PPNBPP1/2KR3R w kq - 0 14",
+      "line": ["e2h5", "e8d8", "c3a4"],
+      "prompt": "White to move. Black's queen has just taken on a4. Win it.",
+      "hints": [["Nxa4 takes the queen, but first look at Black's knight on d4.", "Move the bishop out of the knight's reach with check."], ["Now take the queen."]],
+      "wrong": {"c3a4": "14.Nxa4?? Nxe2+ forks your king and your queen on f4, and Black wins the queen back. Deal with the knight first, with check."},
+      "explain": "14.Nxa4 at once runs into 14...Nxe2+, forking the king and the queen on f4. The in-between move 14.Bh5+ takes the bishop out of the fork with check; once Black's king steps away, 15.Nxa4 wins the queen for nothing."
     }
   ]
 }

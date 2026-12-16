@@ -1023,7 +1023,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = LearnCore;
     syncMine();
   }
   const THEME_ORDER = ['Mate in 1', 'Mate in 2', 'Mate in 3', 'Fork', 'Pin', 'Skewer', 'Hanging piece',
-    'Discovered attack', 'Defence', 'Winning material', 'Combination'];
+    'Discovered attack', 'In-between move', 'Defence', 'Winning material', 'Combination', 'Promotion', 'Endgame'];
   const filter = { level: 'all', theme: 'all' };
   try { Object.assign(filter, JSON.parse(sessionStorage.getItem('rlchess.learn.filter') || '{}')); } catch (e) { /* default filter */ }
   const saveFilter = () => { try { sessionStorage.setItem('rlchess.learn.filter', JSON.stringify(filter)); } catch (e) { /* ok */ } };

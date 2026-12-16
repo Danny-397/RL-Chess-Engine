@@ -99,7 +99,7 @@ Caro-Kann and King's Indian), open in any order and searchable. Each opening is 
 31 lines in all: you watch a line with every move explained, play it along with arrows, then
 play it from memory. The Sicilian has eight lines, the Caro-Kann six and the Italian five,
 and every opening ends with challenge positions. The
-**[Puzzles tab](https://rlchess.xyz/#puzzles)** has 68 original puzzles, all on the same
+**[Puzzles tab](https://rlchess.xyz/#puzzles)** has 74 original puzzles (mates, forks, pins, skewers, in-between moves, promotions and endgames), all on the same
 board as Play. Every move you make is checked, with hints, feedback on wrong moves, and opponent
 replies in multi-move solutions. Progress stays in your browser. The content lives in
 [`web/static/learn/`](web/static/learn/) as plain JSON, so adding a lesson or puzzle

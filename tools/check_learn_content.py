@@ -34,7 +34,8 @@ LEARN = os.path.join(ROOT, "web", "static", "learn")
 LEVELS = {"beginner", "intermediate", "advanced"}
 LESSON_LEVELS = LEVELS | {"openings", "endgames"}
 THEMES = {"Mate in 1", "Mate in 2", "Mate in 3", "Fork", "Pin", "Skewer", "Hanging piece",
-          "Discovered attack", "Defence", "Winning material", "Combination"}
+          "Discovered attack", "Defence", "Winning material", "Combination", "In-between move",
+          "Promotion", "Endgame"}
 
 
 def load(name: str) -> dict:
