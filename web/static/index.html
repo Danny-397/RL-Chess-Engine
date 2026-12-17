@@ -1898,6 +1898,7 @@ let timeControl = 0;         // minutes per side; 0 = unlimited
 let whiteMs = 0, blackMs = 0;
 let clockTimer = null, lastTick = 0, timedOut = false;
 let selfplay = false;        // "watch the engine play itself" mode
+let spectated = false;       // the engine played both sides for part of this game
 
 // In couch (pass-and-play) mode both colours are controlled by humans, so any
 // side to move is "human" and there is no engine reply.
@@ -2306,7 +2307,7 @@ function newGame() {
   humanColor = sideSel === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : sideSel;
   orientation = (couch || humanColor === 'w') ? 'white' : 'black';   // couch play starts White-at-bottom
   game.reset(); clearSelection(); clearAnnotations(); lastMove = null; hintMove = null; thinking = false; pendingPromo = null;
-  grades = {}; setFeedback('');
+  spectated = false; grades = {}; setFeedback('');
   document.getElementById('promo').classList.remove('show');
   // clock setup
   timeControl = parseInt(document.getElementById('timeCtl').value, 10) || 0;
@@ -2415,6 +2416,7 @@ async function runSelfPlay() {
     game.reset(); clearSelection(); clearAnnotations();
     lastMove = null; hintMove = null; timedOut = false; hideBanner();
   }
+  spectated = true;
   stopClock();                          // the clock is irrelevant while spectating
   selfplay = true;
   document.getElementById('watchBtn').textContent = 'Stop';
@@ -2449,7 +2451,8 @@ function reviewCurrentGame() {
   if (!game.history().length) { setStatus('Play some moves first, then review them.'); return; }
   if (!window.Review) return;
   const couch = couchPlay();
-  const names = couch ? { w: 'White', b: 'Black' }
+  // Not "You" when the engine played your side too: Review would count it as your game.
+  const names = couch || spectated ? { w: 'White', b: 'Black' }
     : humanColor === 'w' ? { w: 'You', b: 'Engine' } : { w: 'Engine', b: 'You' };
   showTab('review');
   window.Review.start(game.pgn(), { orientation, names });

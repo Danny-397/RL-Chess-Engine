@@ -1143,7 +1143,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = LearnCore;
     const pool = () => ops.filter(l => (practiceFilter.side === 'all' || l.side === practiceFilter.side) && (practiceFilter.lesson === 'all' || l.id === practiceFilter.lesson))
       .flatMap(l => l.lines.map(ln => l.id + '/' + ln.id));
     const N = 5;
-    let queue = [], done = [], ex = null;
+    let queue = [], done = [], ex = null, at = 0;   // at: index in queue of the line on the board
     view.innerHTML = `
       <div class="lesson op-lesson practice">
         <div class="lesson-board"><div class="lb-host"></div></div>
@@ -1193,7 +1193,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = LearnCore;
     function start() {
       if (ex) ex.dead = true;
       $('.ex-next').innerHTML = ''; $('.feedback').hidden = true; $('.hint-text').textContent = '';
-      const key = queue[done.length], { lesson, line } = find(key);
+      at = Math.min(done.length, queue.length - 1);
+      const key = queue[at], { lesson, line } = find(key);
       const plies = expand(lesson)[line.id], lead = lesson.side === 'w' ? 0 : 1, mine = plies.slice(lead);
       const you = lesson.side === 'w' ? 'White' : 'Black';
       $('.pr-title').textContent = `${lesson.title}: ${line.name}`;
@@ -1207,7 +1208,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = LearnCore;
           let html = '';
           for (let k = 0; k < i; k += 2) html += `<li><span class="op-n">${k / 2 + 1}.</span><span>${plies[k].san}</span>${k + 1 < i ? `<span>${plies[k + 1].san}</span>` : ''}</li>`;
           $('.op-moves').innerHTML = html;
-          if (!x.done) coach(`Line ${done.length + 1} of ${queue.length} · move ${x.myIndex + 1} of ${x.myTotal}`, prev ? `${prev.side} played ${prev.name}.` : `You play ${you}.`, 'What do you play?');
+          if (!x.done) coach(`Line ${at + 1} of ${queue.length} · move ${x.myIndex + 1} of ${x.myTotal}`, prev ? `${prev.side} played ${prev.name}.` : `You play ${you}.`, 'What do you play?');
         },
         feedback(kind, main) { $('.feedback').hidden = kind !== 'bad'; $('.fb-main').textContent = kind === 'bad' ? main : ''; if (kind) $('.hint-text').textContent = ''; },
         hint(text) { $('.hint-text').textContent = text; },
@@ -1246,7 +1247,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = LearnCore;
       const s = e.target.closest('[data-side]'), a = e.target.closest('[data-act]');
       if (s) { practiceFilter.side = s.dataset.side; practiceFilter.lesson = 'all'; session(); return; }
       if (!a) return;
-      ({ hint: () => ex && ex.hint(), restart: () => start(), skip: () => { done.push({ errors: 0, helped: true, skipped: true }); done.length < queue.length ? start() : session(); },
+      if (!queue.length && a.dataset.act !== 'new') return;
+      const finished = done.length > at;   // the line on the board is already played
+      ({ hint: () => ex && ex.hint(),
+        restart: () => { if (finished) done.length = at; start(); },
+        skip: () => { if (!finished) done.push({ errors: 0, helped: true, skipped: true }); done.length < queue.length ? start() : session(); },
         next: () => { start(); backUp(); }, new: () => session() })[a.dataset.act]();
     });
     $('.pr-lesson').addEventListener('change', e => {

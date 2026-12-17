@@ -1187,16 +1187,23 @@
     const name = L ? L.lesson.title : (game.standardStart && typeof findOpening === 'function' ? findOpening(game.plies.map(p => p.san)) : '');
     // "left" only counts when you were the one who left the lesson's line.
     const yours = L && L.status === 'left' && (game.plies[L.ply] || {}).color === side;
-    const opening = name ? { name, lesson: L ? L.lesson.id : null, status: yours ? 'left' : L ? L.status : null, ply: L ? L.ply : null } : null;
+    const opening = name ? { name, lesson: L ? L.lesson.id : null, status: L ? (L.status === 'left' && !yours ? 'opponent-left' : L.status) : null, ply: L ? L.ply : null } : null;
     const moves = review.moves.filter(m => m.p.color === side && m.label && m.label !== 'forced')
       .map(m => ({ label: m.label, accuracy: m.accuracy, phase: Core.phaseOf(m.p.fenBefore, m.ply) }));
     return Core.gameRecord({ id: gameKey(game), at: Date.now(), side, result, moves, opening });
   }
+  let rememberedNow = null;   // the name this game's save remembered, so undo can forget it
   function saveGame(side) {
     writeGames([recordFor(side)].concat(readGames().filter(r => r.id !== gameKey(game))));
-    if (names[side] && !/^(White|Black|You|Engine)$/.test(names[side])) { try { localStorage.setItem(ME_KEY, names[side]); } catch (e) { /* ok */ } }
+    rememberedNow = null;
+    const nm = names[side];
+    if (nm && !/^(White|Black|You|Engine)$/.test(nm) && readMe() !== nm) { try { localStorage.setItem(ME_KEY, nm); rememberedNow = nm; } catch (e) { /* ok */ } }
   }
-  function forgetGame() { writeGames(readGames().filter(r => r.id !== gameKey(game))); }
+  function forgetGame() {
+    writeGames(readGames().filter(r => r.id !== gameKey(game)));
+    if (rememberedNow && readMe() === rememberedNow) { try { localStorage.removeItem(ME_KEY); } catch (e) { /* ok */ } }
+    rememberedNow = null;
+  }
   function trackGame() {
     const box = $('rvTrack');
     if (!box) return;

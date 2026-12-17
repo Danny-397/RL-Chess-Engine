@@ -129,4 +129,9 @@ const spotless = C.insights([C.gameRecord({ id: 'c', at: 1, side: 'w', result: '
   moves: [].concat(many('opening', 13, 'best', 99), many('middlegame', 13, 'best', 99)) })]);
 assert.strictEqual(spotless.weakest, null);
 
+// Your opponent leaving the lesson's line is not counted against you.
+const opp = C.insights([C.gameRecord({ id: 'o', at: 1, side: 'w', result: 'draw', opening: { name: 'Ruy Lopez', lesson: 'opening-ruy', status: 'opponent-left', ply: 7 }, moves: many('opening', 4, 'best', 99) })]);
+assert.strictEqual(opp.openings[0].left, 0);
+assert.strictEqual(opp.openings[0].leftAtMove, null);
+
 console.log('review core: all tests passed');
