@@ -51,4 +51,11 @@ const fen = 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3';
 assert.strictEqual(C.fromHash(C.toHash(fen)), fen);
 assert.ok(!C.toHash(fen).includes(' '));
 
+// ---- pasted games ----
+assert.deepStrictEqual(C.moveTokens('[Event "x"]\n\n1. e4 {best} e5 (1... c5 (1... e6) 2. Nf3) 2.Nf3! $1 Nc6 ; note\n3. Bb5 a6 1/2-1/2'),
+  ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6']);
+// Castling written with zeros, next to results that look like it.
+assert.deepStrictEqual(C.moveTokens('4. 0-0 Nf6 5.Re1 0-0-0+ 1-0'), ['O-O', 'Nf6', 'Re1', 'O-O-O+']);
+assert.deepStrictEqual(C.moveTokens('4... 0-0! 5. O-O 0-1'), ['O-O', 'O-O']);
+
 console.log('analysis_core: all tests passed');

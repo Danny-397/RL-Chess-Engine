@@ -94,7 +94,16 @@ const AnalysisCore = (() => {
     if (score.mate != null) return score.mate > 0 ? 1 : 0;
     return 1 / (1 + Math.exp(-0.00368208 * score.cp));
   }
-  return { START, toHash, fromHash, parsePlacement, placementOf, possibleCastling, buildFen, problems, whiteScore, label, barShare };
+  // The moves in a PGN or move list: headers, comments, variations, move numbers,
+  // results and !/? marks are dropped, and castling written with zeros becomes O-O.
+  function moveTokens(text) {
+    let clean = text.replace(/\[[^\]]*\]/g, ' ').replace(/\{[^}]*\}/g, ' ').replace(/;[^\n]*/g, ' '), prev;
+    do { prev = clean; clean = clean.replace(/\([^()]*\)/g, ' '); } while (clean !== prev);
+    return clean.replace(/\$\d+/g, ' ').split(/\s+/).map(t => t.replace(/^\d+\.(\.\.)?/, '').replace(/[!?]+$/, ''))
+      .filter(t => t && !/^(1-0|0-1|1\/2-1\/2|\*)$/.test(t) && !/^\d+\.*$/.test(t))
+      .map(t => t.replace(/^0-0-0/, 'O-O-O').replace(/^0-0/, 'O-O'));
+  }
+  return { START, toHash, fromHash, parsePlacement, placementOf, possibleCastling, buildFen, problems, whiteScore, label, barShare, moveTokens };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = AnalysisCore;
 
@@ -268,12 +277,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AnalysisCo
       setStart(fen); go(0, true); msg.textContent = 'Position loaded.';
       return;
     }
-    // Moves: strip headers, comments, variations, move numbers and results, then play them in order.
-    const body = text.replace(/\[[^\]]*\]/g, ' ').replace(/\{[^}]*\}/g, ' ').replace(/;[^\n]*/g, ' ');
-    let clean = body, prev;
-    do { prev = clean; clean = clean.replace(/\([^()]*\)/g, ' '); } while (clean !== prev);
-    const tokens = clean.replace(/\$\d+/g, ' ').split(/\s+/).map(t => t.replace(/^\d+\.(\.\.)?/, '').replace(/[!?]+$/, ''))
-      .filter(t => t && !/^(1-0|0-1|1\/2-1\/2|\*)$/.test(t) && !/^\d+\.*$/.test(t));
+    // Moves: play them in order from the starting position.
+    const tokens = C.moveTokens(text);
     const ucis = [];
     for (const t of tokens) {
       const mv = g.move(t, { sloppy: true }) || (/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(t) && g.move({ from: t.slice(0, 2), to: t.slice(2, 4), promotion: t[4] }));
