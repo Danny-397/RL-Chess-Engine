@@ -1729,7 +1729,7 @@ main:focus { outline: none; }
 </script>
 
 <!-- chess.js sits here, not in <head>: there it blocked first paint (~0.9 s on mobile). It must still run before the inline script. -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js" integrity="sha384-aH7F59TKSh8OEAivbclch9UUnWn/Uy8AQlYYKzpVaQkAp8W6IF2VocW/knEeRwT0" crossorigin="anonymous"></script>
 <script>
 // ----------------------------- tab switching -----------------------------
 const views = document.querySelectorAll('.view');
