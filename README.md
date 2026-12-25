@@ -101,11 +101,15 @@ an evaluation bar and its best move as an arrow. Paste a FEN or a PGN to start f
 any position in the editor (pieces, side to move, castling rights, checked for legality). Review
 sends a game there at the current move, and solved puzzles link to their position.
 
-The site also teaches the game. The **[Learn tab](https://rlchess.xyz/#learn)** has 33
-interactive lessons (beginner, intermediate and advanced ideas; endgames, from mating with a
-lone queen or rook to king-and-pawn endings and the Lucena and Philidor rook endings; plus
-seven openings as White and as Black: the Italian, Queen's Gambit, London, Catalan, Sicilian,
-Caro-Kann and King's Indian), open in any order and searchable. Each opening is split into its main variations,
+The site also teaches the game. The **[Learn tab](https://rlchess.xyz/#learn)** has 44
+interactive lessons, taught in small steps: a sentence or two beside the board, something to do
+on it, and an answer right away. **First steps** starts from nothing, with one short lesson per
+piece (steer it to coins, capture, avoid guarded squares), then check, checkmate, stalemate and
+the special moves. After that come beginner, intermediate and advanced ideas and endgames, from
+mating with a lone queen or rook to the Lucena and Philidor rook endings. The page asks where you
+want to start, always shows the next lesson, and picks a half-finished one up where you left it;
+nothing is locked, and every lesson is searchable. Seven openings can be learned as White or
+Black: the Italian, Queen's Gambit, London, Catalan, Sicilian, Caro-Kann and King's Indian. Each opening is split into its main variations,
 31 lines in all: you watch a line with every move explained, play it along with arrows, then
 play it from memory. The Sicilian has eight lines, the Caro-Kann six and the Italian five,
 and every opening ends with challenge positions. The **opening explorer** puts all of those

@@ -6,7 +6,9 @@ checkmate, alternative answers are legal and only on the last move, hints,
 notes and wrong-move notes point at real moves, and ids are unique. Opening
 lines are written in SAN with a note per move: every move must be legal, every
 position explained somewhere in the lesson, and every line must end on the
-learner's move. The test suite runs exactly this (tests/test_learn_content.py).
+learner's move. The step-by-step lessons get the same care: squares and arrows
+are on the board, coins can be collected in exactly the number of moves the page
+promises, and questions have one answer and a reply for each choice. The test suite runs exactly this (tests/test_learn_content.py).
 
 With --stockfish it also asks the engine whether the answers are right: each
 of your moves must be the engine's choice (or within --margin pawns of it, or
@@ -32,7 +34,7 @@ import chess
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LEARN = os.path.join(ROOT, "web", "static", "learn")
 LEVELS = {"beginner", "intermediate", "advanced"}
-LESSON_LEVELS = LEVELS | {"openings", "endgames"}
+LESSON_LEVELS = LEVELS | {"basics", "openings", "endgames"}
 THEMES = {"Mate in 1", "Mate in 2", "Mate in 3", "Fork", "Pin", "Skewer", "Hanging piece",
           "Discovered attack", "Defence", "Winning material", "Combination", "In-between move",
           "Promotion", "Endgame"}
@@ -155,6 +157,86 @@ def check_lines(les: dict, problems: list[str]) -> None:
             problems.append(f"{where}: wrong-move note {key} points at no position in the line")
 
 
+def solo_moves(board: chess.Board, hero: int) -> list[chess.Move]:
+    """Moves of the one piece the learner has in a "collect" step (SoloGame in learn.js)."""
+    return [m for m in board.legal_moves if m.from_square == hero]
+
+
+def collect_par(step: dict, limit: int = 8) -> int | None:
+    """The fewest moves that collect every target, or None if it takes more than `limit`."""
+    start = chess.Board(step["fen"])
+    layer = {(start.fen(), chess.parse_square(step["piece"]), frozenset(step["targets"]))}
+    seen = set(layer)
+    for n in range(1, limit + 1):
+        nxt = set()
+        for fen, hero, left in layer:
+            board = chess.Board(fen)
+            for m in solo_moves(board, hero):
+                if m.promotion not in (None, chess.QUEEN):
+                    continue
+                b = board.copy(stack=False)
+                b.push(m)
+                b.turn, b.ep_square, b.halfmove_clock, b.fullmove_number = chess.WHITE, None, 0, 1
+                if step.get("guard") and b.is_attacked_by(chess.BLACK, m.to_square):
+                    continue
+                rest = left - {chess.square_name(m.to_square)}
+                if not rest:
+                    return n
+                state = (b.fen(), m.to_square, rest)
+                if state not in seen:
+                    seen.add(state)
+                    nxt.add(state)
+        layer = nxt
+    return None
+
+
+def check_picture(where: str, pic: dict, problems: list[str], default: str | None = None) -> None:
+    """A position with squares and arrows drawn on it, and moves the page plays by itself."""
+    try:
+        board = chess.Board(pic.get("fen") or default or "")
+        for sq in pic.get("squares") or []:
+            chess.parse_square(sq)
+        for a in pic.get("arrows") or []:
+            chess.Move.from_uci(a)
+        for uci in pic.get("play") or []:
+            if chess.Move.from_uci(uci) not in board.legal_moves:
+                problems.append(f"{where}: illegal move {uci} in the picture"); return
+            board.push_uci(uci)
+    except ValueError as e:
+        problems.append(f"{where}: bad picture ({e})")
+
+
+def check_step(where: str, st: dict, problems: list[str]) -> None:
+    """One step of a step-by-step lesson: show, tap, choice, collect or play."""
+    kind = st.get("type")
+    if kind == "play":
+        if not (st.get("objective") or "").strip():
+            problems.append(f"{where}: missing objective")
+        check_exercise(where, st, problems)
+        return
+    if not (st.get("text") or "").strip():
+        problems.append(f"{where}: missing text")
+    if not st.get("fen"):
+        problems.append(f"{where}: missing fen"); return
+    check_picture(where, st, problems)
+    if kind == "tap":
+        for sq, text in st.get("find") or [("", "")]:
+            if sq not in chess.SQUARE_NAMES or not text:
+                problems.append(f"{where}: bad square {sq!r}")
+    elif kind == "choice":
+        opts = st.get("options") or []
+        if len(opts) < 2 or not all(len(o) == 2 and all(o) for o in opts) or st.get("answer") not in range(len(opts)):
+            problems.append(f"{where}: needs two or more [answer, reply] options and a valid answer")
+    elif kind == "collect":
+        par = collect_par(st)
+        if par != st.get("par"):
+            problems.append(f"{where}: par is {st.get('par')}, but the shortest way takes {par}")
+    elif kind != "show":
+        problems.append(f"{where}: unknown step type {kind!r}")
+    if kind in ("tap", "collect") and not st.get("done"):
+        problems.append(f"{where}: missing done text")
+
+
 def check_rules() -> list[str]:
     problems: list[str] = []
     L = load("lessons.json")
@@ -169,13 +251,21 @@ def check_rules() -> list[str]:
         ids.add(lid)
         if les.get("level") not in LESSON_LEVELS:
             problems.append(f"lesson {lid}: bad level {les.get('level')}")
-        for key in ("title", "summary", "body", "lines" if les.get("level") == "openings" else "exercises"):
+        needs = ("steps",) if "steps" in les else ("body", "lines" if les.get("level") == "openings" else "exercises")
+        for key in ("title", "summary") + needs:
             if not les.get(key):
                 problems.append(f"lesson {lid}: missing {key}")
         if les.get("lines"):
             check_lines(les, problems)
             if les.get("exercises") and not les.get("challengeIntro"):
                 problems.append(f"lesson {lid}: challenges need a challengeIntro")
+        for i, st in enumerate(les.get("steps") or []):
+            check_step(f"lesson {lid} step {i + 1}", st, problems)
+        if les.get("exercises") and not les.get("lines"):      # one picture per paragraph; {} is the first exercise's position
+            if len(les.get("show") or []) != len(les["body"]):
+                problems.append(f"lesson {lid}: needs one entry in show for each paragraph")
+            for i, pic in enumerate(les.get("show") or []):
+                check_picture(f"lesson {lid} show {i}", pic, problems, les["exercises"][0]["fen"])
         for i, ex in enumerate(les.get("exercises") or []):
             if not (ex.get("objective") or "").strip():
                 problems.append(f"lesson {lid} ex {i}: missing objective")
@@ -213,7 +303,8 @@ def _cp(score) -> float:
     return s.score() / 100
 
 
-def check_engine(path: str, depth: int, margin: float, unique_gap: float, book_margin: float) -> list[str]:
+def check_engine(path: str, depth: int, margin: float, unique_gap: float, book_margin: float,
+                 only: set[str] | None = None) -> list[str]:
     import chess.engine
 
     notes: list[str] = []
@@ -261,7 +352,9 @@ def check_engine(path: str, depth: int, margin: float, unique_gap: float, book_m
             board.push(mv)
 
     for les in load("lessons.json")["lessons"]:
-        for i, ex in enumerate(les.get("exercises") or []):
+        if only and les["id"] not in only:
+            continue
+        for i, ex in enumerate((les.get("exercises") or []) + [s for s in les.get("steps") or [] if s["type"] == "play"]):
             run(f"lesson {les['id']} ex {i}", ex, strict=False)
         for ln in les.get("lines") or []:
             board = chess.Board()
@@ -274,7 +367,7 @@ def check_engine(path: str, depth: int, margin: float, unique_gap: float, book_m
                         notes.append(f"lesson {les['id']} line {ln['id']}: {san} is {_cp(mine['score']):+.2f}, engine "
                                      f"prefers {board.san(best['pv'][0])} {_cp(best['score']):+.2f}")
                 board.push(mv)
-    for pz in load("puzzles.json")["puzzles"]:
+    for pz in load("puzzles.json")["puzzles"] if not only else []:
         run(f"puzzle {pz['id']}", pz, strict=True)
     eng.quit()
     return notes
@@ -287,18 +380,20 @@ def main() -> int:
     ap.add_argument("--margin", type=float, default=0.6, help="pawns an answer may trail the engine's best")
     ap.add_argument("--unique-gap", type=float, default=1.5, help="pawns a puzzle answer must beat every other move by")
     ap.add_argument("--book-margin", type=float, default=0.8, help="pawns an opening move may trail the engine's best")
+    ap.add_argument("--only", nargs="+", metavar="LESSON", help="engine-check just these lessons (ids)")
     args = ap.parse_args()
     problems = check_rules()
     for p in problems:
         print("RULES:", p)
     # The engine pass assumes legal lines, so it only runs once the rules pass.
-    notes = check_engine(args.stockfish, args.depth, args.margin, args.unique_gap, args.book_margin) if args.stockfish and not problems else []
+    notes = check_engine(args.stockfish, args.depth, args.margin, args.unique_gap, args.book_margin,
+                         set(args.only or [])) if args.stockfish and not problems else []
     for n in notes:
         print("ENGINE:", n)
     L, P = load("lessons.json"), load("puzzles.json")
     print(f"{len(L['lessons'])} lessons, {sum(len(l.get('lines') or []) for l in L['lessons'])} opening lines, "
           f"{sum(len(l.get('exercises') or []) for l in L['lessons'])} exercises, "
-          f"{len(P['puzzles'])} puzzles: {len(problems)} rule problems, {len(notes)} engine notes")
+          f"{sum(len(l.get('steps') or []) for l in L['lessons'])} steps, {len(P['puzzles'])} puzzles: {len(problems)} rule problems, {len(notes)} engine notes")
     return 1 if problems or notes else 0
 
 

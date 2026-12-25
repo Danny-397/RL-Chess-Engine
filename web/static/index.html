@@ -551,6 +551,61 @@ main:focus { outline: none; }
   .lrows .lrow-sub:first-child { padding-top: 0; }
   @media (max-width: 860px) { .lgroup { grid-template-columns: 1fr; gap: var(--s-4); } }
 
+  /* the path: where to start or what's next, then the lessons with a marker each */
+  .lp-host { margin-bottom: var(--s-6); }
+  .lp-next { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--s-3) var(--s-6);
+    padding: var(--s-5); border: 1px solid var(--rule-strong); border-radius: var(--r);
+    background: linear-gradient(180deg, rgba(201,163,104,.08), rgba(201,163,104,.02)); }
+  .lp-next .label { margin: 0 0 var(--s-2); color: var(--brass); }
+  .lp-next h2, .lp-start h2 { font-family: var(--serif); font-weight: 600; font-size: 30px; line-height: 1.15; margin: 0; }
+  .lp-sum { margin: var(--s-2) 0 0; color: var(--ink-2); }
+  .lp-bar { height: 4px; margin-top: var(--s-4); max-width: 420px; border-radius: 2px; background: var(--rule-strong); overflow: hidden; }
+  .lp-bar span { display: block; height: 100%; background: var(--brass); }
+  .lp-change { grid-column: 1 / -1; justify-self: start; font-size: 13px; }
+  .lp-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-4); margin-top: var(--s-4); }
+  .lp-choices button { display: flex; flex-direction: column; gap: var(--s-1); padding: var(--s-4) var(--s-5); text-align: left; cursor: pointer;
+    font: 400 14.5px/1.5 var(--sans); color: var(--ink-2); background: rgba(201,163,104,.06); border: 1px solid var(--rule-strong); border-radius: var(--r);
+    transition: border-color var(--fast) var(--ease); }
+  .lp-choices button:hover { border-color: var(--brass); }
+  .lp-choices strong { font-size: 17px; }
+  .lp-progress { margin: 0 0 var(--s-4); }
+  .lstep .lrow-n { display: grid; place-items: center; width: 28px; height: 28px; align-self: center; border: 1px solid var(--rule-strong); border-radius: 50%; }
+  .lrow.lstep { align-items: center; }
+  .lstep.done .lrow-n { color: var(--good); border-color: var(--good); }
+  .lstep.next .lrow-n { color: var(--brass-ink); background: var(--brass); border-color: var(--brass); font-weight: 600; }
+  .lstep.next .lrow-state { color: var(--brass); font-weight: 600; }
+  .lgroup.folded { align-items: center; padding: var(--s-5) 0; }
+  .lgroup-open { justify-self: end; }
+  @media (max-width: 860px) {
+    .lp-next, .lp-choices { grid-template-columns: 1fr; }
+    .lgroup-open { justify-self: start; }
+  }
+
+  /* a lesson's steps: progress bar, what to do, one row of buttons */
+  .st-bar { list-style: none; display: flex; gap: 4px; margin: 0 0 var(--s-4); padding: 0; }
+  .st-bar li { flex: 1; }
+  .st-bar button { display: block; width: 100%; height: 22px; padding: 8px 0; border: 0; cursor: pointer; background: var(--rule-strong) content-box; }
+  .st-bar button.done { background-color: rgba(201,163,104,.6); }
+  .st-bar button.here { background-color: var(--brass); padding: 7px 0; }
+  .st-say { margin: 0; min-height: 132px; }
+  .st-say .objective-text { font-size: 17px; line-height: 1.5; font-weight: 400; }
+  .objective.st-say .turn { font-size: 15px; font-weight: 600; color: var(--ink); }
+  .stepper .feedback { min-height: 74px; margin-bottom: var(--s-3); }
+  .stepper .hint-text { margin: 0 0 var(--s-3); }
+  .st-options { display: grid; gap: var(--s-2); margin-bottom: var(--s-4); }
+  .st-options:empty { display: none; }
+  .st-options .btn { height: auto; min-height: 44px; padding: 8px 16px; justify-content: flex-start; text-align: left; white-space: normal; }
+  .st-options .btn.good { border-color: var(--good); color: var(--good); opacity: 1; }
+  .st-options .btn.bad { border-color: var(--bad); color: var(--bad); opacity: 1; }
+  .st-next { display: grid; grid-template-columns: 1fr 2fr; gap: var(--s-2); }
+  .finished .st-next { grid-template-columns: 1fr; }
+  .st-next .btn { min-height: 46px; height: auto; }
+  .st-tools { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); margin-top: var(--s-4); min-height: 24px; }
+  .st-tools .text-link:disabled { opacity: .4; cursor: default; }
+  .sq.noted::after { content: ""; position: absolute; inset: 0; background: rgba(222,160,62,.5); z-index: 1; }
+  .sq .coin { position: absolute; inset: 26%; border-radius: 50%; z-index: 2; background: radial-gradient(circle at 35% 30%, #f7e3b0, #d9a441 55%, #9c6a1c);
+    box-shadow: 0 2px 4px rgba(0,0,0,.45), inset 0 0 0 2px rgba(120,76,16,.45); }
+
   /* lesson and puzzle player: board left (sticky while the text scrolls), panel right */
   .lesson, .puzzle { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr;
     column-gap: var(--s-7); align-items: start; }
@@ -760,6 +815,19 @@ main:focus { outline: none; }
     .ex-controls { grid-template-columns: repeat(2, 1fr); }
     .op-lesson .ex-controls { grid-template-columns: repeat(4, 1fr); }
     .objective, .explain { padding: var(--s-3) var(--s-4); }
+  }
+  @media (max-width: 1100px) {                /* on a phone: what to do, the board, then the buttons, all on one screen */
+    .stepper { row-gap: var(--s-3) !important; scroll-margin-top: 68px; }
+    .learn.compact:has(.stepper) .learn-head { display: none; }
+    .st-say { min-height: 0; }
+    .stepper .feedback { min-height: 0; }
+  }
+  @media (max-width: 640px) {
+    .stepper .lesson-title { font-size: 24px; margin-bottom: var(--s-2); }
+    .st-bar { margin-bottom: var(--s-2); }
+    .st-say .objective-text { font-size: 15.5px; }
+    .st-say .label { margin-bottom: var(--s-1); }
+    .objective.st-say .turn { margin-top: var(--s-1); }
   }
   @media (max-width: 640px) { .learn { padding-top: var(--s-7); } .learn-head .lead { font-size: 16px; margin-bottom: var(--s-5); } }
 
@@ -1249,7 +1317,7 @@ main:focus { outline: none; }
     <div class="learn">
       <div class="learn-head">
         <h1>Learn Chess</h1>
-        <p class="lead">Improve your chess through interactive lessons, tactical exercises, and practical explanations. Pick any lesson, in any order.</p>
+        <p class="lead">Short lessons you play on the board, one small step at a time, from your very first move to real tactics.</p>
       </div>
       <div id="learnView"><p class="learn-loading">Loading lessons…</p></div>
       <noscript><p class="learn-loading">Lessons need JavaScript.</p></noscript>
