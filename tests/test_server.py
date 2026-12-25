@@ -1,5 +1,8 @@
 """The web API caps what a request may ask the searcher to do."""
 
+import time
+from pathlib import Path
+
 import chess
 
 import search
@@ -65,3 +68,33 @@ def test_moves_restricts_the_root_search():
     assert client.post("/analyze", json={"fen": chess.STARTING_FEN, "moves": ["zz"]}).status_code == 400
     assert client.post("/analyze", json={"fen": chess.STARTING_FEN, "moves": []}).status_code == 400
     assert client.post("/analyze", json={"fen": chess.STARTING_FEN, "moves": ["e2e4"] * 9}).status_code == 400
+
+
+def test_impossible_positions_are_refused_before_searching(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    monkeypatch.setattr(search, "analyze", lambda *a, **k: 1 / 0)
+    client = TestClient(server.app)
+    for fen in ("8/8/8/8/8/8/8/8 w - - 0 1",                                  # no kings
+                "k7/8/8/QQQQQQQQ/QQQQQQQQ/QQQQQQQQ/8/K7 w - - 0 1"):          # 25 white pieces
+        assert client.post("/analyze", json={"fen": fen, "depth": 4}).status_code == 400
+
+
+def test_a_position_built_to_be_slow_still_gets_a_move_in_time(monkeypatch):
+    monkeypatch.setattr(server, "_MAX_SECONDS", 1.0)
+    fen = "k7/3q2q1/1Q3Q2/4Q3/2q2q2/Q2Q4/5q2/K2Q3q w - - 0 1"
+    start = time.monotonic()
+    out = server._analyse(server.PositionRequest(fen=fen, depth=4))
+    assert time.monotonic() - start < 5
+    assert chess.Move.from_uci(out["move"]["uci"]) in chess.Board(fen).legal_moves
+
+
+def test_a_search_that_finishes_in_time_is_unchanged():
+    fen = "6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1"
+    assert (search.analyze(chess.Board(fen), depth=3, seconds=60)
+            == search.analyze(chess.Board(fen), depth=3))
+
+
+def test_the_page_never_takes_its_api_address_from_the_url():
+    page = (Path(server.__file__).parent / "static" / "index.html").read_text(encoding="utf-8")
+    assert "get('api')" not in page and "${s.san}" not in page and "${best.san}" not in page

@@ -1772,7 +1772,9 @@ navBtns.forEach(b => b.onclick = () => showTab(b.dataset.tab));
 document.querySelectorAll('[data-goto]').forEach(b => b.onclick = () => showTab(b.dataset.goto));
 
 // ----------------------------- engine API -----------------------------
-const API_BASE = new URLSearchParams(location.search).get('api') || window.API_BASE || '';
+// Never read from the URL: a link could then point the page at someone else's server.
+const API_BASE = window.API_BASE || '';
+const escHtml = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 async function ask(endpoint, topN = 3) {
   try {
     const r = await fetch(API_BASE + '/' + endpoint, {
@@ -2001,7 +2003,7 @@ function setMoves(suggestions) {
   const ol = document.getElementById('moves');
   if (!suggestions || !suggestions.length) { ol.innerHTML = '<li><span class="meta">—</span></li>'; return; }
   ol.innerHTML = suggestions.map((s, i) =>
-    `<li><span class="san">${i + 1}. ${s.san}</span><span class="meta">eval ${s.value >= 0 ? '+' : ''}${s.value.toFixed(2)}</span></li>`
+    `<li><span class="san">${i + 1}. ${escHtml(s.san)}</span><span class="meta">eval ${s.value >= 0 ? '+' : ''}${s.value.toFixed(2)}</span></li>`
   ).join('');
 }
 
@@ -2392,7 +2394,7 @@ async function gradeMove(fen, mv, ply) {
   const c = classify(best.win_probability - played.win_probability, isBest);
   grades[ply] = { san: mv.san, cls: c.cls, glyph: c.glyph };
   renderHistory();
-  const better = c.glyph ? ` Best was <strong>${best.san}</strong>.` : '';
+  const better = c.glyph ? ` Best was <strong>${escHtml(best.san)}</strong>.` : '';
   setFeedback(`<span class="mf-tag ${c.cls}">${c.label}</span>${mv.san}.${better}`);
 }
 document.getElementById('rateToggle').onchange = (e) => {

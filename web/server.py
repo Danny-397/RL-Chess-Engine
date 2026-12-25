@@ -47,6 +47,9 @@ _DEPTH = int(os.environ.get("RLCHESS_DEPTH", "3"))
 # The UI offers 2-4 (Easy/Normal/Hard).
 _MAX_DEPTH = max(4, _DEPTH)
 _MAX_TOP_N = 256  # the rating feature asks for every legal move (at most ~218)
+# Longest a request may search before settling for a shallower depth. Without it one
+# crafted position kept the server busy for minutes.
+_MAX_SECONDS = 25.0
 _MAX_ROOT_MOVES = 8  # a restricted search ("moves") is for a handful of candidates
 
 app = FastAPI(title="RL-Chess-Engine")
@@ -100,6 +103,12 @@ class PositionRequest(BaseModel):
     simulations: Optional[int] = None
 
 
+def _searchable(board: chess.Board) -> bool:
+    """One king each and no more pieces than a game starts with."""
+    return all(len(board.pieces(chess.KING, c)) == 1 and chess.popcount(board.occupied_co[c]) <= 16
+               for c in chess.COLORS)
+
+
 def _analyse(req: PositionRequest) -> dict:
     """Run the searcher on the requested position and return a JSON dict."""
     try:
@@ -108,6 +117,8 @@ def _analyse(req: PositionRequest) -> dict:
         raise HTTPException(status_code=400, detail="invalid FEN")
     depth = req.depth if req.depth is not None else _DEPTH
     depth = max(1, min(depth, _MAX_DEPTH))
+    if not _searchable(board):
+        raise HTTPException(status_code=400, detail="not a possible chess position")
     top_n = max(1, min(req.top_n, _MAX_TOP_N))
     root_moves = None
     if req.moves is not None:
@@ -119,7 +130,8 @@ def _analyse(req: PositionRequest) -> dict:
             raise HTTPException(status_code=400, detail="moves must be UCI, like e2e4")
         if any(m not in board.legal_moves for m in root_moves):
             raise HTTPException(status_code=400, detail="a requested move is not legal here")
-    return search.analyze(board, depth=depth, top_n=top_n, root_moves=root_moves)
+    return search.analyze(board, depth=depth, top_n=top_n, root_moves=root_moves,
+                          seconds=_MAX_SECONDS)
 
 
 # --------------------------------------------------------------------------- #

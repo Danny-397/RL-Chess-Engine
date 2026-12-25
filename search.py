@@ -26,6 +26,7 @@ It is deliberately classical and self-contained:
 from __future__ import annotations
 
 import math
+import time
 from typing import Dict, List, Optional, Tuple
 
 import chess
@@ -211,8 +212,14 @@ def _ordered_captures(board: chess.Board) -> List[chess.Move]:
     return sorted((m for m in board.legal_moves if board.is_capture(m)), key=key)
 
 
-def _quiesce(board: chess.Board, alpha: float, beta: float) -> float:
+class SearchTimeout(Exception):
+    """The search ran past its deadline."""
+
+
+def _quiesce(board: chess.Board, alpha: float, beta: float, deadline: float = math.inf) -> float:
     """Search only captures past the depth limit to avoid horizon blunders."""
+    if time.monotonic() > deadline:
+        raise SearchTimeout
     stand_pat = evaluate(board)
     if stand_pat >= beta:
         return beta
@@ -220,7 +227,7 @@ def _quiesce(board: chess.Board, alpha: float, beta: float) -> float:
         alpha = stand_pat
     for move in _ordered_captures(board):
         board.push(move)
-        score = -_quiesce(board, -beta, -alpha)
+        score = -_quiesce(board, -beta, -alpha, deadline)
         board.pop()
         if score >= beta:
             return beta
@@ -229,7 +236,8 @@ def _quiesce(board: chess.Board, alpha: float, beta: float) -> float:
     return alpha
 
 
-def _negamax(board: chess.Board, depth: int, alpha: float, beta: float, ply: int) -> float:
+def _negamax(board: chess.Board, depth: int, alpha: float, beta: float, ply: int,
+             deadline: float = math.inf) -> float:
     """Negamax with alpha-beta pruning; positive == good for side to move."""
     if _is_drawn(board):
         return 0.0
@@ -237,12 +245,12 @@ def _negamax(board: chess.Board, depth: int, alpha: float, beta: float, ply: int
     if not moves:  # no legal move -> checkmate (we lost) or stalemate (draw)
         return -_MATE + ply if board.is_check() else 0.0
     if depth == 0:
-        return _quiesce(board, alpha, beta)
+        return _quiesce(board, alpha, beta, deadline)
 
     best = -_INF
     for move in moves:
         board.push(move)
-        score = -_negamax(board, depth - 1, -beta, -alpha, ply + 1)
+        score = -_negamax(board, depth - 1, -beta, -alpha, ply + 1, deadline)
         board.pop()
         if score > best:
             best = score
@@ -254,7 +262,8 @@ def _negamax(board: chess.Board, depth: int, alpha: float, beta: float, ply: int
 
 
 def search(board: chess.Board, depth: int = 4,
-           root_moves: Optional[List[chess.Move]] = None) -> Tuple[Optional[chess.Move], float, List[Tuple[chess.Move, float]]]:
+           root_moves: Optional[List[chess.Move]] = None,
+           deadline: float = math.inf) -> Tuple[Optional[chess.Move], float, List[Tuple[chess.Move, float]]]:
     """Pick the best move for the side to move.
 
     Args:
@@ -262,6 +271,7 @@ def search(board: chess.Board, depth: int = 4,
         depth: full-width search depth in plies (quiescence extends captures).
         root_moves: if given, only these legal moves are searched at the root
             (Game Review re-checks a few candidate moves deeper this way).
+        deadline: ``time.monotonic()`` value after which ``SearchTimeout`` is raised.
 
     Returns:
         ``(best_move, best_score_cp, ranked)`` where ``ranked`` is every root move
@@ -282,7 +292,7 @@ def search(board: chess.Board, depth: int = 4,
         roots = [m for m in roots if m in wanted]
     for move in roots:
         board.push(move)
-        score = -_negamax(board, depth - 1, -_INF, _INF, 1)
+        score = -_negamax(board, depth - 1, -_INF, _INF, 1, deadline)
         board.pop()
         ranked.append((move, score))
         if score > best:
@@ -329,8 +339,37 @@ def _score_fields(cp: float) -> Dict:
     return {"cp": int(round(max(-10_000.0, min(10_000.0, cp)))), "mate": mate_in(cp)}
 
 
+def _search_within(board: chess.Board, depth: int, root_moves: Optional[List[chess.Move]],
+                   seconds: Optional[float]):
+    """``search``, but stop after ``seconds`` and settle for a shallower search.
+
+    The requested depth gets most of the time; if it does not finish, each
+    shallower depth gets half of what is left. A board built to be slow (packed
+    with queens) can defeat even depth 1, so the last resort ranks the moves by
+    static evaluation alone.
+    """
+    if seconds is None:
+        return search(board, depth, root_moves)
+    end = time.monotonic() + seconds
+    share = 0.8
+    for d in range(depth, 0, -1):
+        now = time.monotonic()
+        try:
+            return search(board.copy(), d, root_moves, now + (end - now) * share)
+        except SearchTimeout:
+            share = 0.5
+    ranked = []
+    for move in root_moves if root_moves is not None else list(board.legal_moves):
+        board.push(move)
+        ranked.append((move, -evaluate(board)))
+        board.pop()
+    ranked.sort(key=lambda ms: ms[1], reverse=True)
+    return (*ranked[0], ranked) if ranked else (None, -_INF, ranked)
+
+
 def analyze(board: chess.Board, depth: int = 4, top_n: int = 3,
-            root_moves: Optional[List[chess.Move]] = None) -> Dict:
+            root_moves: Optional[List[chess.Move]] = None,
+            seconds: Optional[float] = None) -> Dict:
     """Search a position and return a JSON-friendly analysis dict.
 
     The shape matches what the web UI / console expect: an evaluation, a
@@ -345,7 +384,7 @@ def analyze(board: chess.Board, depth: int = 4, top_n: int = 3,
             "white_win_probability": None,
         }
 
-    best_move, best_cp, ranked = search(board, depth, root_moves)
+    best_move, best_cp, ranked = _search_within(board, depth, root_moves, seconds)
     if best_move is None:
         raise ValueError("none of the requested moves is legal here")
     stm_is_white = board.turn == chess.WHITE
