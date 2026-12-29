@@ -21,6 +21,20 @@
 //   notes   {"<your move index>": text}  shown after you play that move
 //   wrong   {uci: text}  feedback for a specific wrong move
 //
+// Every lesson except the openings is a row of small steps, one idea at a time.
+// A beginner lesson lists them in "steps"; for the others the page makes them
+// from "body" (one step per paragraph, with the picture at the same place in
+// "show"; {} means the first exercise's position) followed by "exercises".
+// Step types, each with a "fen":
+//   show     text, with optional squares and arrows drawn on the board and
+//            play: [uci, ...], moves the board plays by itself
+//   tap      find: [[square, prompt], ...], squares to tap one after the other
+//   choice   options: [[answer, reply], ...] and answer: index of the right one
+//   collect  one piece (piece: its square) moves alone until it has landed on
+//            every target: a coin, or a black piece to capture. par: the fewest
+//            moves. guard: true makes squares Black attacks off limits.
+//   play     an exercise as above
+//
 // An opening lesson has "lines" instead: named variations from the starting
 // position, each a list of [san, note] for both sides. Every line is taught in
 // three steps (watch it, play it along with arrows, play it from memory), and
@@ -115,7 +129,146 @@ const LearnCore = (() => {
     }
     return out;
   }
-  return { dayKey, addDays, hash, dailyPick, streak, openingTree, treeWalk, practiced, practiceWeight, pickWeighted };
+  // ---- the path through the lessons ----
+  // The order lessons are meant to be taken in: level by level. Openings are a
+  // library to pick from, so they aren't on it.
+  function pathOf(L) {
+    return L.levels.flatMap(lv => L.lessons.filter(l => l.level === lv.id && !l.lines));
+  }
+  // The lesson to do next: the first unfinished one from the chosen starting
+  // level on, then anything skipped before it. null once everything is done.
+  // Without a choice, someone who already finished later lessons isn't sent back to the rules.
+  function nextUp(path, isDone, start) {
+    const level = start || (path.some(l => l.level !== 'basics' && isDone(l.id)) ? 'beginner' : 'basics');
+    const from = Math.max(0, path.findIndex(l => l.level === level));
+    return path.slice(from).concat(path.slice(0, from)).find(l => !isDone(l.id)) || null;
+  }
+  // A lesson as a row of steps, whichever way it is written (see the top of this file).
+  function stepsOf(lesson) {
+    if (lesson.steps) return lesson.steps;
+    const ex = lesson.exercises, first = ex[0].fen;
+    const pics = lesson.show || [];
+    return (lesson.lines ? lesson.challengeIntro : lesson.body)
+      .map((text, i) => Object.assign({ type: 'show', text, fen: first }, pics[i]))
+      .concat(ex.map(e => Object.assign({ type: 'play' }, e)));
+  }
+
+  // ---- one piece on its own ----
+  // For the first lessons: White moves one piece again and again, Black never
+  // does, and there needn't be a king on the board. Offers the part of the
+  // chess.js interface that LearnBoard uses, so it can stand in for it.
+  class SoloGame {
+    constructor(fen, hero) {
+      this.start = [fen, hero]; this.sq = {}; this.hero = hero; this.past = [];
+      fen.split(' ')[0].split('/').forEach((row, i) => {
+        let f = 0;
+        for (const ch of row) {
+          if (/\d/.test(ch)) { f += +ch; continue; }
+          this.sq['abcdefgh'[f] + (8 - i)] = { type: ch.toLowerCase(), color: ch === ch.toLowerCase() ? 'b' : 'w' };
+          f += 1;
+        }
+      });
+    }
+    get(sq) { return this.sq[sq] || null; }
+    turn() { return 'w'; }
+    in_check() { return false; }
+    in_checkmate() { return false; }
+    history() { return this.past.map(p => p.mv); }
+    board() { return [8, 7, 6, 5, 4, 3, 2, 1].map(r => [...'abcdefgh'].map(f => this.get(f + r))); }
+    // Squares the piece on `from` reaches; `attacks`: the ones it guards (pawns: only the diagonals).
+    reach(from, attacks) {
+      const p = this.sq[from], f = 'abcdefgh'.indexOf(from[0]), r = +from[1], out = [];
+      const at = (x, y) => (x >= 0 && x < 8 && y >= 1 && y <= 8 ? 'abcdefgh'[x] + y : null);
+      const line = [[1, 0], [-1, 0], [0, 1], [0, -1]], diag = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
+      if (p.type === 'p') {
+        const up = p.color === 'w' ? 1 : -1;
+        [-1, 1].forEach(d => {
+          const to = at(f + d, r + up);
+          if (to && (attacks || (this.sq[to] && this.sq[to].color !== p.color))) out.push(to);
+        });
+        if (!attacks && at(f, r + up) && !this.sq[at(f, r + up)]) {
+          out.push(at(f, r + up));
+          if (r === (p.color === 'w' ? 2 : 7) && !this.sq[at(f, r + 2 * up)]) out.push(at(f, r + 2 * up));
+        }
+        return out;
+      }
+      const dirs = { r: line, b: diag, q: line.concat(diag), k: line.concat(diag),
+        n: [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]] }[p.type];
+      dirs.forEach(([dx, dy]) => {
+        for (let i = 1; i < 8; i++) {
+          const to = at(f + dx * i, r + dy * i);
+          if (!to) break;
+          if (attacks || !this.sq[to] || this.sq[to].color !== p.color) out.push(to);
+          if (this.sq[to] || 'kn'.includes(p.type)) break;
+        }
+      });
+      return out;
+    }
+    guarded(sq) { return Object.keys(this.sq).some(s => this.sq[s].color === 'b' && this.reach(s, true).includes(sq)); }
+    moves(opt) {
+      const from = this.hero;
+      if (opt && opt.square && opt.square !== from) return [];
+      const p = this.sq[from];
+      return this.reach(from).filter(to => {
+        if (p.type !== 'k') return true;
+        const was = this.sq[to];              // the king may not step into an attack
+        delete this.sq[from]; this.sq[to] = p;
+        const bad = this.guarded(to);
+        this.sq[from] = p; if (was) this.sq[to] = was; else delete this.sq[to];
+        return !bad;
+      }).flatMap(to => {
+        const cap = this.sq[to], promo = p.type === 'p' && to[1] === '8';
+        const mv = { from, to, color: 'w', piece: p.type, flags: (cap ? 'c' : 'n') + (promo ? 'p' : ''), san: (p.type === 'p' ? '' : p.type.toUpperCase()) + to };
+        if (cap) mv.captured = cap.type;
+        return promo ? ['q', 'r', 'b', 'n'].map(t => Object.assign({}, mv, { promotion: t })) : [mv];
+      });
+    }
+    move(m) {
+      const mv = this.moves().find(x => x.from === m.from && x.to === m.to && (!x.promotion || x.promotion === m.promotion));
+      if (!mv) return null;
+      this.past.push({ mv, piece: this.sq[mv.from], taken: this.sq[mv.to] });
+      delete this.sq[mv.from];
+      this.sq[mv.to] = { type: mv.promotion || mv.piece, color: 'w' };
+      this.hero = mv.to;
+      return mv;
+    }
+    undo() {
+      const p = this.past.pop();
+      if (!p) return null;
+      delete this.sq[p.mv.to];
+      if (p.taken) this.sq[p.mv.to] = p.taken;
+      this.sq[p.mv.from] = p.piece; this.hero = p.mv.from;
+      return p.mv;
+    }
+    key() { return this.hero + Object.keys(this.sq).sort().map(s => s + this.sq[s].type).join(''); }
+  }
+  // The shortest way to land on every target, as a list of moves; null if there is none within `limit`.
+  function solveSolo(game, targets, guard, limit) {
+    const seen = new Set();
+    let layer = [{ path: [], left: targets }];
+    const replay = (path) => { path.forEach(m => game.move(m)); return () => path.forEach(() => game.undo()); };
+    for (let n = 0; n < (limit || 8) && layer.length; n++) {
+      const next = [];
+      for (const s of layer) {
+        const back = replay(s.path);
+        for (const m of game.moves()) {
+          if (m.promotion && m.promotion !== 'q') continue;
+          game.move(m);
+          const safe = !guard || !game.guarded(m.to), left = s.left.filter(t => t !== m.to), key = game.key() + '|' + left;
+          game.undo();
+          if (!safe || seen.has(key)) continue;
+          seen.add(key);
+          const path = s.path.concat(m);
+          if (!left.length) { back(); return path; }
+          next.push({ path, left });
+        }
+        back();
+      }
+      layer = next;
+    }
+    return null;
+  }
+  return { pathOf, nextUp, stepsOf, SoloGame, solveSolo, dayKey, addDays, hash, dailyPick, streak, openingTree, treeWalk, practiced, practiceWeight, pickWeighted };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = LearnCore;
 
@@ -136,7 +289,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = LearnCore;
   const art = (c, t) => (typeof pieceSrc === 'function' ? pieceSrc(c, t) : `static/pieces/${c}${t}.svg`);
   const uciOf = (m) => m.from + m.to + (m.promotion || '');
   const sleep = (ms) => new Promise(r => setTimeout(r, ms));
-  const LEVEL_NAMES = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced', endgames: 'Endgames', openings: 'Openings', yours: 'From your games' };
+  const LEVEL_NAMES = { basics: 'First steps', beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced', endgames: 'Endgames', openings: 'Openings', yours: 'From your games' };
 
   // ---------------------------------------------------------------------------
   // The board. Same markup and classes as the Play board (frame, engraved
@@ -155,6 +308,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = LearnCore;
       this.last = null;         // {from, to}
       this.marks = {};          // square -> 'good' | 'bad' | 'hintsq'
       this.arrowMove = null;    // {from, to}
+      this.notes = { squares: [], arrows: [] };   // what a lesson step points out, in brass
+      this.coins = [];          // squares to collect
+      this.onTap = null;        // set: a press names a square instead of picking up a piece
       this.drag = null;
       this.pendingPromo = null;
       host.innerHTML = `
@@ -189,8 +345,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = LearnCore;
       if (this.drag && this.drag.ghost) this.drag.ghost.remove();
     }
 
-    load(fen, side) {
-      this.game = new Chess(fen);
+    load(fen, side, game) {                   // game: a SoloGame, for a piece on its own
+      this.game = game || new Chess(fen);
+      this.notes = { squares: [], arrows: [] }; this.coins = []; this.onTap = null;
       this.orientation = (side || this.game.turn()) === 'w' ? 'white' : 'black';
       this.selected = null; this.targets = []; this.last = null; this.marks = {}; this.arrowMove = null;
       this.pendingPromo = null; this.promo.classList.remove('show');
@@ -262,23 +419,25 @@ if (typeof module !== 'undefined' && module.exports) module.exports = LearnCore;
         const t = this.targets.find(x => x.to === sq);
         if (t) { cls.push('hint'); if (t.capture) cls.push('capture'); }
         if (this.marks[sq]) cls.push(this.marks[sq]);
+        if (this.notes.squares.includes(sq)) cls.push('noted');
+        const coin = this.coins.includes(sq);
         if (p && checked && p.type === 'k' && p.color === checked) cls.push('check');
-        const label = p ? `${sq}, ${p.color === 'w' ? 'white' : 'black'} ${({ p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' })[p.type]}` : sq;
-        html += `<div class="${cls.join(' ')}" data-sq="${sq}" role="gridcell" aria-label="${label}">${p ? `<img class="piece" src="${art(p.color, p.type)}" alt="">` : ''}</div>`;
+        const label = p ? `${sq}, ${p.color === 'w' ? 'white' : 'black'} ${({ p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' })[p.type]}` : sq + (coin ? ', coin' : '');
+        html += `<div class="${cls.join(' ')}" data-sq="${sq}" role="gridcell" aria-label="${label}">${p ? `<img class="piece" src="${art(p.color, p.type)}" alt="">` : coin ? '<span class="coin"></span>' : ''}</div>`;
       }
       this.boardEl.innerHTML = html;
       this.frame.querySelector('.files').innerHTML = files.map(f => `<span>${FILES[f]}</span>`).join('');
       this.frame.querySelector('.ranks').innerHTML = ranks.map(r => `<span>${r + 1}</span>`).join('');
-      let s = '';
-      if (this.arrowMove) {
-        const a = this.xy(this.arrowMove.from), c = this.xy(this.arrowMove.to);
+      const arrow = (from, to, col) => {
+        const a = this.xy(from), c = this.xy(to);
         const dx = c.x - a.x, dy = c.y - a.y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
         const tip = { x: c.x - ux * .12, y: c.y - uy * .12 }, base = { x: tip.x - ux * .42, y: tip.y - uy * .42 };
-        const px = -uy * .22, py = ux * .22, col = 'rgba(86,170,80,.95)';
-        s = `<line x1="${a.x}" y1="${a.y}" x2="${base.x}" y2="${base.y}" stroke="${col}" stroke-width=".16" stroke-linecap="round"/>` +
+        const px = -uy * .22, py = ux * .22;
+        return `<line x1="${a.x}" y1="${a.y}" x2="${base.x}" y2="${base.y}" stroke="${col}" stroke-width=".16" stroke-linecap="round"/>` +
             `<polygon points="${base.x + px},${base.y + py} ${base.x - px},${base.y - py} ${tip.x},${tip.y}" fill="${col}"/>`;
-      }
-      this.svg.innerHTML = s;
+      };
+      this.svg.innerHTML = this.notes.arrows.map(u => arrow(u.slice(0, 2), u.slice(2, 4), 'rgba(222,160,62,.92)')).join('') +
+        (this.arrowMove ? arrow(this.arrowMove.from, this.arrowMove.to, 'rgba(86,170,80,.95)') : '');
     }
 
     // ---- interaction: click-to-move and drag-to-move, as on Play ----
@@ -293,7 +452,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = LearnCore;
     _down(e) {
       unlockAudio();
       if (e.button === 2) return;
-      const cell = e.target.closest('.sq'); if (!cell || this.locked || this.pendingPromo) return;
+      const cell = e.target.closest('.sq');
+      if (cell && this.onTap) { this.onTap(cell.dataset.sq); return; }
+      if (!cell || this.locked || this.pendingPromo) return;
       const sq = cell.dataset.sq;
       if (this.selected && this.selected !== sq && !this.canMove(sq)) { this._attempt(this.selected, sq); return; }
       if (this.canMove(sq)) {
@@ -346,7 +507,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = LearnCore;
       const mv = this.game.move({ from, to, promotion: promotion || 'q' });
       if (!mv) { this.render(); return; }
       this.last = { from, to }; this.selected = null; this.targets = []; this.arrowMove = null;
-      this.marks = {};
+      this.marks = {}; this.notes = { squares: [], arrows: [] };
       sound(this.soundFor(mv));
       this.render();
       this.onMove(mv);
@@ -364,7 +525,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = LearnCore;
       if (this.data) return this.data;
       let d = null;
       try { d = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { d = null; }
-      this.data = Object.assign({ lessons: {}, puzzles: {}, moves: { right: 0, wrong: 0 }, recent: [], lines: {}, daily: {} }, d || {});
+      this.data = Object.assign({ lessons: {}, puzzles: {}, moves: { right: 0, wrong: 0 }, recent: [], lines: {}, daily: {}, steps: {} }, d || {});
       return this.data;
     },
     save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(this.data)); } catch (e) { /* private mode: progress lasts this visit */ } },
@@ -387,6 +548,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = LearnCore;
       if (!open) this.finishLesson(lesson, false);
       else this.activity({ kind: 'lesson', id: lesson.id, title: `${lesson.title}: ${title}`, result });
     },
+    // Where the path starts ('basics', 'beginner' or 'intermediate'), once chosen.
+    setStart(level) { this.load().start = level; this.save(); },
+    // A lesson under way: { at: the step last open, done: [step, ...], helped }.
+    steps(id) { return this.load().steps[id] || null; },
+    setSteps(id, rec) { const d = this.load(); if (rec) d.steps[id] = rec; else delete d.steps[id]; this.save(); },
     lessonDone(id) { return !!this.load().lessons[id]; },
     // The daily puzzle: which days it was solved (and whether without help), for the streak.
     solveDaily(day, id, clean) {
@@ -639,6 +805,38 @@ if (typeof module !== 'undefined' && module.exports) module.exports = LearnCore;
       </dl>`;
   }
 
+  // The first thing on the page: where to start, or the lesson to go on with.
+  const path = () => LearnCore.pathOf(content.L);
+  const upNext = () => LearnCore.nextUp(path(), id => Store.lessonDone(id), Store.load().start);
+  const STARTS = [
+    ['basics', 'I’m new to chess', 'Learn the board and every piece, one small step at a time.'],
+    ['beginner', 'I know the rules', 'Good first moves, king safety and your first checkmates.'],
+    ['intermediate', 'I play already', 'Forks, pins and the other tactics that win games.']];
+  function startCard() {
+    const d = Store.load(), all = path(), next = upNext();
+    if (!d.start && !Object.keys(d.lessons).length && !Object.keys(d.steps).length) {
+      return `<section class="lp-start" aria-labelledby="lpStart">
+          <h2 id="lpStart">Where would you like to start?</h2>
+          <div class="lp-choices">${STARTS.map(([id, t, sub]) => `<button type="button" data-start="${id}"><strong>${t}</strong><span>${sub}</span></button>`).join('')}</div>
+        </section>`;
+    }
+    if (!next) return `<section class="lp-next"><div><p class="label">All done</p><h2>You’ve finished every lesson</h2>
+        <p class="lp-sum">Keep it fresh with the daily puzzle, or learn an opening.</p></div><a class="btn primary" href="#puzzles/daily" data-go="puzzles/daily">Daily puzzle</a></section>`;
+    const group = all.filter(l => l.level === next.level), doneN = group.filter(l => Store.lessonDone(l.id)).length;
+    const st = Store.steps(next.id), n = LearnCore.stepsOf(next).length;
+    const under = st && st.at > 0;
+    return `<section class="lp-next">
+        <div>
+          <p class="label">${under ? 'Carry on' : 'Up next'} · ${esc(LEVEL_NAMES[next.level])}, lesson ${group.indexOf(next) + 1} of ${group.length}</p>
+          <h2>${esc(next.title)}</h2>
+          <p class="lp-sum">${esc(next.summary)}</p>
+          <div class="lp-bar" role="img" aria-label="${doneN} of ${group.length} lessons done"><span style="width:${100 * (doneN + (under ? st.at / n : 0)) / group.length}%"></span></div>
+        </div>
+        <a class="btn primary" href="#learn/lessons/${next.id}" data-go="lessons/${next.id}">${under ? `Continue at step ${st.at + 1} of ${n}` : 'Start lesson'}</a>
+        <button type="button" class="text-link lp-change">Change where I start</button>
+      </section>`;
+  }
+
   function catalog() {
     const { L } = content;
     const d = Store.load();
@@ -648,10 +846,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = LearnCore;
         <span class="lrow-n">${r.kind === 'lesson' ? 'Lesson' : 'Puzzle'}</span>
         <span class="lrow-main"><span class="lrow-title">${esc(r.title)}</span><span class="lrow-sum">${esc(r.result)}</span></span>
         <span class="lrow-state">${ago(r.at)}</span></a></li>`).join('');
-    const tries = d.moves.right + d.moves.wrong;
+    const tries = d.moves.right + d.moves.wrong + Object.keys(d.steps).length + (d.start ? 1 : 0);
     view.innerHTML = `
       <div class="catalog">
-        ${progressStrip()}
+        <div class="lp-host">${startCard()}</div>
         <div class="lc-tools">
           <div class="lc-groups" role="radiogroup" aria-label="Lesson group">
             ${groups.map(([id, t]) => `<button type="button" role="radio" data-level="${id}" aria-checked="${lessonFilter.level === id}">${esc(t)}</button>`).join('')}
@@ -660,14 +858,24 @@ if (typeof module !== 'undefined' && module.exports) module.exports = LearnCore;
             <input type="search" placeholder="Search lessons, e.g. Caro-Kann or forks" value="${esc(lessonFilter.q)}" autocomplete="off" spellcheck="false">
           </label>
         </div>
-        <div class="lc-results" aria-live="polite"></div>
+        <div class="lc-results"></div>
+        <h2 class="label lp-progress">Your progress</h2>
+        ${progressStrip()}
         <section class="lv-recent">
           <h2 class="label">Recent activity</h2>
-          ${recent ? `<ol class="lrows">${recent}</ol>` : '<p class="lv-empty">Nothing yet. Pick any lesson above, in any order, or try the puzzles.</p>'}
+          ${recent ? `<ol class="lrows">${recent}</ol>` : '<p class="lv-empty">Nothing yet. Your finished lessons and puzzles will show up here.</p>'}
         </section>
         <p class="lv-note">Progress is saved in this browser only. There is no account and nothing is sent anywhere.${tries ? ' <button type="button" class="text-link lv-reset">Reset progress</button>' : ''}</p>
       </div>`;
-    const results = view.querySelector('.lc-results');
+    const results = view.querySelector('.lc-results'), host = view.querySelector('.lp-host');
+    host.addEventListener('click', e => {
+      const b = e.target.closest('[data-start]');
+      if (b) { Store.setStart(b.dataset.start); const n = upNext(); if (n) go('lessons/' + n.id); return; }
+      if (!e.target.closest('.lp-change')) return;
+      host.innerHTML = `<section class="lp-start"><h2>Where would you like to start?</h2><div class="lp-choices">${STARTS.map(([id, t, sub]) =>
+        `<button type="button" data-start="${id}"><strong>${t}</strong><span>${sub}</span></button>`).join('')}</div></section>`;
+    });
+    const opened = new Set();                 // groups opened by hand
     const draw = () => {
       const q = lessonFilter.q.trim();
       const shown = L.lessons.filter(l => (lessonFilter.level === 'all' || l.level === lessonFilter.level) && matches(l, q));
@@ -675,26 +883,33 @@ if (typeof module !== 'undefined' && module.exports) module.exports = LearnCore;
         results.innerHTML = `<p class="lv-empty lc-none">No lesson matches “${esc(q)}”. Try a shorter word, or <button type="button" class="text-link lc-clear">show all lessons</button>.</p>`;
         return;
       }
+      const next = upNext(), folding = lessonFilter.level === 'all' && !q;
       results.innerHTML = L.levels.map(lv => {
         const items = shown.filter(l => l.level === lv.id);
         if (!items.length) return '';
         const all = L.lessons.filter(l => l.level === lv.id);
         const done = all.filter(l => Store.lessonDone(l.id)).length;
+        // On the full page only the part you're in is unfolded, so there's one clear thing to do.
+        const folded = folding && !opened.has(lv.id) && (next ? next.level : 'openings') !== lv.id;
+        const head = (inner) => `<section class="lgroup${folded ? ' folded' : ''}">
+          <div class="lgroup-head"><h2>${esc(lv.title)}</h2><p>${esc(lv.blurb)}</p><p class="lgroup-count">${done} of ${all.length} completed</p>${lv.id === 'openings' ? `
+            <p class="lgroup-tools"><a class="btn" href="#learn/practice" data-go="practice">Practise your openings</a><a class="text-link" href="#learn/explorer" data-go="explorer">Opening explorer</a></p>` : ''}</div>
+          ${inner}</section>`;
+        if (folded) return head(`<button type="button" class="btn ghost lgroup-open" data-open="${lv.id}">Show ${all.length} lessons</button>`);
         let rows = '', side = null;
         items.forEach(l => {
           if (l.side && l.side !== side) { side = l.side; rows += `<li class="lrow-sub">${side === 'w' ? 'As White' : 'As Black'}</li>`; }
           const ok = Store.lessonDone(l.id);
           const learned = (l.lines || []).filter(x => Store.line(l.id, x.id).memory).length;
-          const state = ok ? 'Completed' : learned ? `${learned} of ${l.lines.length} lines` : l.lines ? `${l.lines.length} lines` : 'Open';
-          rows += `<li><a class="lrow${ok ? ' done' : ''}" href="#learn/lessons/${l.id}" data-go="lessons/${l.id}">
-            <span class="lrow-n">${String(L.lessons.indexOf(l) + 1).padStart(2, '0')}</span>
+          const st = !l.lines && Store.steps(l.id), n = l.lines ? 0 : LearnCore.stepsOf(l).length;
+          const state = ok ? 'Completed' : learned ? `${learned} of ${l.lines.length} lines` : l.lines ? `${l.lines.length} lines`
+            : st && st.at > 0 ? `Step ${st.at + 1} of ${n}` : l === next ? 'Up next' : `${n} steps`;
+          rows += `<li><a class="lrow lstep${ok ? ' done' : ''}${l === next ? ' next' : ''}" href="#learn/lessons/${l.id}" data-go="lessons/${l.id}">
+            <span class="lrow-n" aria-hidden="true">${ok ? '✓' : all.indexOf(l) + 1}</span>
             <span class="lrow-main"><span class="lrow-title">${esc(l.title)}</span><span class="lrow-sum">${esc(l.summary)}</span></span>
             <span class="lrow-state">${state}</span></a></li>`;
         });
-        return `<section class="lgroup">
-          <div class="lgroup-head"><h2>${esc(lv.title)}</h2><p>${esc(lv.blurb)}</p><p class="lgroup-count">${done} of ${all.length} completed</p>${lv.id === 'openings' ? `
-            <p class="lgroup-tools"><a class="btn" href="#learn/practice" data-go="practice">Practise your openings</a><a class="text-link" href="#learn/explorer" data-go="explorer">Opening explorer</a></p>` : ''}</div>
-          <ol class="lrows">${rows}</ol></section>`;
+        return head(`<ol class="lrows">${rows}</ol>`);
       }).join('');
     };
     draw();
@@ -706,6 +921,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = LearnCore;
     const input = view.querySelector('.lc-search input');
     input.addEventListener('input', () => { lessonFilter.q = input.value; saveLessonFilter(); draw(); });
     results.addEventListener('click', e => {
+      const more = e.target.closest('[data-open]');
+      if (more) { opened.add(more.dataset.open); draw(); return; }
       if (!e.target.closest('.lc-clear')) return;
       lessonFilter.q = ''; lessonFilter.level = 'all'; saveLessonFilter(); catalog();
     });
@@ -722,103 +939,263 @@ if (typeof module !== 'undefined' && module.exports) module.exports = LearnCore;
     if (innerWidth > 1100) scrollTo(0, 0); else view.querySelector('.lesson-board').scrollIntoView();
   }
 
-  // ---- one lesson ----
-  function lessonView(id, exIndex) {
+  // ---- one lesson: a row of small steps ----
+  // The text of a step sits beside the board (above it on a phone), what to do
+  // is done on the board, and one button in one place moves on.
+  class Collect {                              // a "collect" step: one piece, coins or captures, no opponent
+    constructor(board, step, ui) { this.board = board; this.step = step; this.ui = ui; this.helped = false; this.errors = 0; this.restart(); }
+    restart() {
+      this.left = this.step.targets.slice(); this.count = 0; this.done = false; this.busy = false;
+      this.board.load(null, 'w', new LearnCore.SoloGame(this.step.fen, this.step.piece));
+      this.board.notes.squares = this.step.squares || [];
+      this.coins(); this.board.setLocked(false); this.board.render(); this.ui.update(this);
+    }
+    coins() { this.board.coins = this.left.filter(sq => !this.board.game.get(sq)); }
+    way() { return LearnCore.solveSolo(this.board.game, this.left, this.step.guard); }
+    async onMove(mv) {
+      if (this.done || this.busy) return;
+      const g = this.board.game;
+      const before = this.left;
+      this.left = this.left.filter(sq => sq !== mv.to);
+      const taken = this.step.guard && g.guarded(mv.to);
+      // Only a pawn can pass its target for good: say so instead of leaving it stuck.
+      if (taken || (this.left.length && !this.way())) {
+        this.left = before; this.errors += 1;
+        this.busy = true; this.board.setLocked(true); this.board.mark(mv.to, 'bad'); this.board.render();
+        this.ui.feedback('bad', taken ? `Black guards ${mv.to} and would take you there.` : 'From there you can’t reach the rest.', 'Try another way.');
+        await sleep(1100);
+        if (this.dead) return;
+        this.board.undo(); this.board.clearMarks(); this.board.notes.squares = this.count ? [] : this.step.squares || [];
+        this.board.render(); this.board.setLocked(false); this.busy = false;
+        return;
+      }
+      this.count += 1;
+      this.coins();
+      if (before.length !== this.left.length) this.board.mark(mv.to, 'good');
+      this.board.render();
+      if (this.left.length) {
+        this.ui.feedback(before.length !== this.left.length ? 'good' : '', before.length !== this.left.length ? `Got it. ${this.left.length} to go.` : '', '');
+        this.ui.update(this);
+        return;
+      }
+      this.done = true; this.board.setLocked(true);
+      const n = this.step.par;
+      this.ui.feedback('good', this.step.done, this.count > n ? `That took you ${this.count} moves. It can be done in ${n}: restart if you'd like to try.` : '');
+      this.ui.solved(this);
+    }
+    onIllegal(from, to, piece) {
+      if (this.done || this.busy || !piece) return;
+      const name = ({ p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' })[piece.type];
+      this.ui.feedback('bad', piece.type === 'k' && this.board.game.reach(from).includes(to) ? 'The king may not step onto an attacked square.' : `The ${name} can’t go there.`, 'The dots show where it can move.');
+    }
+    hint() {
+      const way = !this.done && !this.busy && this.way();
+      if (!way) return;
+      this.helped = true;
+      this.board.showArrow(way[0].from, way[0].to);
+      this.ui.hint('Follow the arrow.');
+    }
+  }
+
+  const STEP_LABEL = { show: 'Learn', tap: 'Your turn', collect: 'Your turn', play: 'Your turn', choice: 'Question' };
+  function lessonView(id) {
     const { L } = content;
-    const i = L.lessons.findIndex(l => l.id === id);
-    if (i < 0) { go('lessons'); return; }
-    const lesson = L.lessons[i], next = L.lessons[i + 1];
-    const challenges = !!lesson.lines;        // an opening's challenges, opened from its line list
-    const word = challenges ? 'Challenge' : 'Exercise';
-    let k = Math.max(0, Math.min(lesson.exercises.length - 1, exIndex || 0));
-    let helped = false;
+    const lesson = L.lessons.find(l => l.id === id);
+    if (!lesson) { go('lessons'); return; }
+    const challenges = !!lesson.lines;          // an opening's challenges, opened from its line list
+    const key = challenges ? id + '/challenges' : id;
+    const steps = LearnCore.stepsOf(lesson);
+    const group = L.lessons.filter(l => l.level === lesson.level);
+    const old = Store.steps(key) || {};
+    const done = new Set((old.done || []).filter(i => i < steps.length));
+    let helped = !!old.helped, k = Math.min(steps.length - 1, old.at || 0);
+    const home = challenges ? `href="#learn/lessons/${id}" data-go="lessons/${id}"` : 'href="#learn" data-go=""';
     view.innerHTML = `
-      <div class="lesson">
+      <div class="lesson stepper">
         <div class="lesson-board"><div class="lb-host"></div></div>
         <div class="lesson-intro">
           <p class="crumbs"><a href="#learn" data-go="">Lessons</a> <span aria-hidden="true">/</span> ${challenges
-            ? `<a href="#learn/lessons/${lesson.id}" data-go="lessons/${lesson.id}">${esc(lesson.title)}</a>`
-            : `${esc(LEVEL_NAMES[lesson.level])} <span class="crumb-n">${i + 1} of ${L.lessons.length}</span>`}</p>
+            ? `<a ${home}>${esc(lesson.title)}</a>`
+            : `${esc(LEVEL_NAMES[lesson.level])} <span class="crumb-n">${group.indexOf(lesson) + 1} of ${group.length}</span>`}</p>
           <h2 class="lesson-title">${challenges ? 'Challenges' : esc(lesson.title)}</h2>
-          <div class="lesson-body">${(challenges ? lesson.challengeIntro : lesson.body).map(p => `<p>${esc(p)}</p>`).join('')}</div>
+          <ol class="st-bar" aria-label="Steps">${steps.map((s, i) => `<li><button type="button" data-step="${i}" aria-label="Step ${i + 1} of ${steps.length}: ${STEP_LABEL[s.type]}"></button></li>`).join('')}</ol>
+          <div class="objective st-say"><p class="label st-label"></p><p class="objective-text" aria-live="polite"></p><p class="turn"></p></div>
         </div>
         <div class="lesson-work">
-          <div class="objective">
-            <p class="label ex-count"></p>
-            <p class="objective-text"></p>
-            <p class="turn"></p>
-          </div>
+          <div class="st-options"></div>
           <div class="feedback" aria-live="polite"><p class="fb-main"></p><p class="fb-sub"></p></div>
           <p class="hint-text" aria-live="polite"></p>
-          <div class="ex-controls">
-            <button class="btn ghost" data-act="hint">Hint</button>
-            <button class="btn ghost" data-act="back">Back</button>
-            <button class="btn ghost" data-act="restart">Restart</button>
-            <button class="btn ghost" data-act="solution">Solution</button>
+          <div class="st-next">
+            <button type="button" class="btn ghost" data-act="prev">Back</button>
+            <button type="button" class="btn primary" data-act="next">Next</button>
           </div>
-          <div class="explain" hidden><p class="label">Why it works</p><p class="explain-text"></p></div>
-          <div class="ex-next">
-            <button class="btn primary" data-act="nextex" hidden>Next ${word.toLowerCase()}</button>
-            ${challenges ? `<a class="btn" href="#learn/lessons/${lesson.id}" data-go="lessons/${lesson.id}">Back to the lines</a>` : next ? `<button class="btn" data-act="nextlesson">Next lesson: ${esc(next.title)}</button>` : `<a class="btn" href="#learn" data-go="">All lessons</a>`}
-          </div>
+          <div class="st-tools"></div>
         </div>
       </div>`;
     const $ = (s) => view.querySelector(s);
-    const ui = {
-      update(x) {
-        $('.ex-count').textContent = lesson.exercises.length > 1 ? `${word} ${k + 1} of ${lesson.exercises.length}` : word;
-        $('.objective-text').textContent = x.ex.objective;
-        $('.turn').textContent = x.done ? '' : `You play ${x.you === 'w' ? 'White' : 'Black'}` + (x.myTotal > 1 ? ` · move ${Math.min(x.myIndex + 1, x.myTotal)} of ${x.myTotal}` : '');
-        $('[data-act=back]').disabled = x.ply === 0 || x.busy;
-        $('[data-act=hint]').disabled = x.done;
-        $('[data-act=solution]').disabled = x.done;
-      },
-      feedback(kind, main, sub) {
-        const fb = $('.feedback'); fb.className = 'feedback' + (kind ? ' ' + kind : '');
-        $('.fb-main').textContent = main; $('.fb-sub').textContent = sub;
-        if (kind) $('.hint-text').textContent = '';
-      },
-      hint(text, n, of) { $('.hint-text').textContent = `Hint ${n} of ${of}: ${text}`; },
-      solved(x) {
-        helped = helped || x.helped;
-        ui.update(x);
-        $('.explain').hidden = false;
-        $('.explain-text').textContent = x.ex.explain;
-        const more = k < lesson.exercises.length - 1;
-        $('[data-act=nextex]').hidden = !more;
-        if (!more) {
-          if (challenges) Store.finishStep(lesson, 'challenges', 'memory', 'challenges', helped ? 'Solved with help' : 'Solved');
-          else Store.finishLesson(lesson, helped);
-          const nl = $('[data-act=nextlesson]'); if (nl) nl.classList.add('primary');
-          $('.fb-sub').textContent = challenges ? 'All challenges done.' : 'Lesson complete.';
-        }
-      },
-    };
+    let ex = null, run = 0;                     // run: which visit to a step is on the board, to stop a stale animation
     const board = new LearnBoard($('.lb-host'), {
       onMove: mv => ex && ex.onMove(mv),
       onIllegal: (f, t, p) => ex && ex.onIllegal(f, t, p),
     });
-    let ex = null;
-    const start = (keep) => {               // keep: Restart, so an earlier hint or wrong move still counts
-      $('.explain').hidden = true; $('[data-act=nextex]').hidden = true;
-      ui.feedback('', '', ''); $('.hint-text').textContent = '';
-      const prev = ex;
-      if (prev) prev.dead = true;
-      ex = new Exercise(board, lesson.exercises[k], ui);
-      if (keep && prev) ex.helped = prev.helped;
-      current.ex = ex;
+    current = { board, stop: () => { run = -1; } };
+    const save = () => Store.setSteps(key, { at: k, done: [...done], helped });
+
+    function bar() {
+      view.querySelectorAll('.st-bar button').forEach((b, i) => {
+        b.className = (done.has(i) ? 'done' : '') + (i === k ? ' here' : '');
+        if (i === k) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+      });
+    }
+    const say = (label, text, sub) => { $('.st-label').textContent = label; $('.objective-text').textContent = text; $('.turn').textContent = sub || ''; };
+    const feedback = (kind, main, sub) => {
+      $('.feedback').className = 'feedback' + (kind ? ' ' + kind : '');
+      $('.fb-main').textContent = main || ''; $('.fb-sub').textContent = sub || '';
+      $('.hint-text').textContent = '';
     };
-    current = { board };
-    start();
-    view.querySelector('.ex-controls').addEventListener('click', e => {
-      const act = e.target.closest('[data-act]'); if (!act || !ex) return;
-      ({ hint: () => ex.hint(), back: () => ex.back(), restart: () => start(true), solution: () => ex.solution() })[act.dataset.act]();
+    const tools = (list) => { $('.st-tools').innerHTML = list.map(([act, text]) => `<button type="button" class="text-link" data-act="${act}">${text}</button>`).join(''); };
+    function nextButton(solved) {               // until a task is done the same button skips it, quietly
+      const b = $('[data-act=next]');
+      b.textContent = !solved ? 'Skip' : k === steps.length - 1 ? 'Finish' : 'Next';
+      b.classList.toggle('primary', solved); b.classList.toggle('ghost', !solved);
+      if (!solved) { b.blur(); return; }       // Enter must never skip a task by accident
+      // Enter moves on. Focus comes after the press that made the move, which would take it back.
+      if (matchMedia('(hover: hover)').matches) setTimeout(() => { if (b.classList.contains('primary')) b.focus({ preventScroll: true }); }, 0);
+    }
+    function solved(x) {
+      done.add(k); if (x && x.helped) helped = true;
+      save(); bar(); nextButton(true);
+    }
+
+    const ui = {                                // what Exercise and Collect report to
+      update(x) {
+        const total = x.myTotal;
+        $('.turn').textContent = x.step ? (x.count ? `Moves: ${x.count}` : x.step.par > 1 ? `Can you do it in ${x.step.par} moves?` : '')
+          : x.done ? '' : `You play ${x.you === 'w' ? 'White' : 'Black'}` + (total > 1 ? ` · move ${Math.min(x.myIndex + 1, total)} of ${total}` : '');
+        view.querySelectorAll('.st-tools [data-act=hint], .st-tools [data-act=solution]').forEach(b => { b.disabled = x.done; });
+      },
+      feedback,
+      hint(text) { feedback(''); $('.hint-text').textContent = text; },
+      solved(x) {
+        if (x.ex) $('.fb-sub').textContent = x.ex.explain;
+        ui.update(x); solved(x);
+      },
+    };
+
+    async function watch(st, mine) {            // the board plays the moves of a "show" step by itself
+      for (const uci of st.play || []) {
+        await sleep(900);
+        if (run !== mine) return;
+        board.play(uci);
+      }
+    }
+    function draw(st) {                         // the step's position with its squares and arrows
+      board.load(st.fen, 'w');
+      board.notes = { squares: st.type === 'tap' ? [] : st.squares || [], arrows: st.arrows || [] };
+      board.setLocked(true); board.render();
+    }
+    function tapStep(st) {
+      let i = 0;
+      const ask = () => say(STEP_LABEL.tap, st.text, st.find[i][1]);
+      ask();
+      board.onTap = (sq) => {
+        const want = st.find[i][0];
+        board.clearMarks();
+        if (sq !== want) {
+          board.mark(sq, 'bad'); board.render(); sound('move');
+          const p = board.game.get(sq);
+          feedback('bad', `That's ${sq}${p ? `, a ${({ p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' })[p.type]}` : ''}.`,
+            p ? 'Have another look.' : `Go to the ${want[0]}-file first, then count up to ${want[1]}.`);
+          return;
+        }
+        board.mark(sq, 'good'); board.render(); sound('capture');
+        i += 1;
+        if (i < st.find.length) { feedback('good', 'Correct.'); ask(); return; }
+        board.onTap = null;
+        say(STEP_LABEL.tap, st.text); feedback('good', 'Correct.', st.done); solved();
+      };
+    }
+    function choiceStep(st) {
+      $('.st-options').innerHTML = st.options.map(([t], i) => `<button type="button" class="btn" data-option="${i}">${esc(t)}</button>`).join('');
+      $('.st-options').onclick = (e) => {
+        const b = e.target.closest('[data-option]');
+        if (!b) return;
+        const i = +b.dataset.option, ok = i === st.answer;
+        b.classList.add(ok ? 'good' : 'bad'); b.disabled = true;
+        sound(ok ? 'capture' : 'move');
+        feedback(ok ? 'good' : 'bad', ok ? 'Correct.' : 'Not quite.', st.options[i][1].replace(/^Right[.,] (.)/, (_, c) => c.toUpperCase()));
+        if (!ok) return;
+        view.querySelectorAll('[data-option]').forEach(x => { x.disabled = true; });
+        solved();
+      };
+    }
+    function open(i) {
+      k = i; run += 1;
+      const st = steps[k];
+      if (ex) ex.dead = true;
+      ex = null; current.ex = null;
+      feedback(''); $('.st-options').innerHTML = ''; tools([]);
+      $('[data-act=prev]').disabled = k === 0;
+      if (st.type === 'show') done.add(k);      // read is done
+      save(); bar(); nextButton(st.type === 'show' || done.has(k));
+      say(STEP_LABEL[st.type], st.text || st.objective);
+      if (st.type === 'collect') { tools([['hint', 'Show me a move'], ['restart', 'Restart']]); ex = new Collect(board, st, ui); }
+      else if (st.type === 'play') {
+        tools([['hint', 'Hint'], ['restart', 'Restart'], ['solution', 'Show the answer']]);
+        ex = new Exercise(board, st, ui);
+      } else {
+        draw(st);
+        if (st.type === 'tap') tapStep(st);
+        if (st.type === 'choice') choiceStep(st);
+        if (st.play) { tools([['again', 'Watch again']]); watch(st, run); }
+      }
+      current.ex = ex;
+    }
+    function finish() {
+      const open_ = steps.findIndex((_, i) => !done.has(i));
+      if (open_ >= 0) {                         // something was skipped
+        const n = steps.length - done.size;
+        run += 1; if (ex) ex.dead = true; ex = null; board.onTap = null; board.setLocked(true);
+        say('Almost there', `${n === 1 ? 'One step is' : n + ' steps are'} still open. Finish ${n === 1 ? 'it' : 'them'} to complete the lesson.`);
+        feedback(''); $('.st-options').innerHTML = ''; tools([]);
+        $('.st-next').innerHTML = `<button type="button" class="btn primary" data-step="${open_}">Go to step ${open_ + 1}</button><a class="btn ghost" ${home}>${challenges ? 'Back to the lines' : 'All lessons'}</a>`;
+        return;
+      }
+      if (challenges) Store.finishStep(lesson, 'challenges', 'memory', 'challenges', helped ? 'Solved with help' : 'Solved');
+      else Store.finishLesson(lesson, helped);
+      Store.setSteps(key, null);
+      const path = LearnCore.pathOf(L), at = path.indexOf(lesson);
+      const next = challenges ? null : path.slice(at + 1).find(l => !Store.lessonDone(l.id)) || LearnCore.nextUp(path, i => Store.lessonDone(i), Store.load().start);
+      const doneN = group.filter(l => Store.lessonDone(l.id)).length;
+      run += 1; if (ex) ex.dead = true; ex = null;
+      view.querySelector('.stepper').classList.add('finished');
+      say(challenges ? 'Challenges done' : 'Lesson complete',
+        helped ? 'You got there with a little help. Repeat it some time to see if it sticks.' : 'You did all of it without help. Well played.',
+        challenges ? '' : `${LEVEL_NAMES[lesson.level]}: ${doneN} of ${group.length} lessons done`);
+      feedback(''); $('.st-options').innerHTML = ''; tools([['repeat', 'Repeat this lesson']]);
+      $('.st-next').innerHTML = challenges ? `<a class="btn primary" ${home}>Back to the lines</a>`
+        : `${next ? `<a class="btn primary" href="#learn/lessons/${next.id}" data-go="lessons/${next.id}">Next: ${esc(next.title)}</a>` : ''}<a class="btn ghost" href="#learn" data-go="">All lessons</a>`;
+      sound('end');
+    }
+    const top = () => { if (innerWidth <= 1100) view.querySelector('.lesson').scrollIntoView(); };
+    view.querySelector('.lesson').addEventListener('click', e => {
+      const jump = e.target.closest('[data-step]'), act = e.target.closest('[data-act]');
+      if (jump) { if (view.querySelector('.finished')) return; if (!$('[data-act=next]')) { restore(); } open(+jump.dataset.step); top(); return; }
+      if (!act) return;
+      unlockAudio();
+      ({
+        next: () => { if (k < steps.length - 1) open(k + 1); else finish(); top(); },
+        prev: () => { open(Math.max(0, k - 1)); top(); },
+        hint: () => ex && ex.hint(),
+        restart: () => { feedback(''); if (ex) { ex.dead = true; const was = ex.helped; ex = ex.step ? new Collect(board, steps[k], ui) : new Exercise(board, steps[k], ui); ex.helped = was; current.ex = ex; } },
+        solution: () => ex && ex.solution(),
+        again: () => { run += 1; draw(steps[k]); watch(steps[k], run); },
+        repeat: () => lessonView(id),
+      })[act.dataset.act]();
     });
-    view.querySelector('.ex-next').addEventListener('click', e => {
-      const act = e.target.closest('[data-act]'); if (!act) return;
-      if (act.dataset.act === 'nextex') { k += 1; start(); backUp(); }
-      if (act.dataset.act === 'nextlesson') go('lessons/' + next.id);
-    });
+    const nextRow = $('.st-next').innerHTML;
+    function restore() { $('.st-next').innerHTML = nextRow; }
+    open(k);
   }
 
   // ---- an opening: its lines, each in three steps ----
@@ -1482,7 +1859,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = LearnCore;
     const solved = (lv) => P.puzzles.filter(p => p.level === lv && (Store.puzzle(p.id) || {}).solved).length;
     if (done('advanced') >= total('advanced') / 2 || (done('intermediate') >= total('intermediate') * .75 && solved('advanced') >= 3)) return 'Advanced';
     if (done('beginner') >= total('beginner') - 1 || done('intermediate') >= 3 || solved('intermediate') >= 4) return 'Intermediate';
-    return 'Beginner';
+    return Store.load().start === 'basics' && done('basics') < total('basics') ? 'First steps' : 'Beginner';
   }
   function ago(t) {
     const s = Math.max(1, Math.round((Date.now() - t) / 1000));

@@ -90,3 +90,39 @@ assert.ok(heavy > 320 && heavy < 395, `weights steer the draw (${heavy}/400)`);
 assert.strictEqual(C.pickWeighted(['x', 'y'], () => 0, 2, rnd).length, 2, 'zero weights still draw');
 
 console.log('learn_core: opening tree and practice tests passed');
+
+// ---- the path: what to do next ----
+const LV = { levels: [{ id: 'basics' }, { id: 'beginner' }, { id: 'openings' }], lessons: [
+  { id: 'c', level: 'beginner' }, { id: 'a', level: 'basics' }, { id: 'b', level: 'basics' }, { id: 'o', level: 'openings', lines: [] }] };
+const route = C.pathOf(LV), nx = (done, start) => (C.nextUp(route, id => done.includes(id), start) || {}).id;
+assert.deepStrictEqual(route.map(l => l.id), ['a', 'b', 'c'], 'levels in order, openings left out');
+assert.strictEqual(nx([]), 'a');
+assert.strictEqual(nx(['a']), 'b');
+assert.strictEqual(nx([], 'beginner'), 'c', 'a chosen start is respected');
+assert.strictEqual(nx(['c'], 'beginner'), 'a', 'then what was skipped');
+const later = C.pathOf({ levels: LV.levels, lessons: LV.lessons.concat({ id: 'd', level: 'beginner' }) });
+assert.strictEqual(C.nextUp(later, id => id === 'c').id, 'd', 'progress from before the first steps existed keeps its place');
+assert.strictEqual(nx(['a', 'b', 'c']), undefined);
+
+// ---- one piece on its own ----
+const reach = (fen, sq) => new C.SoloGame(fen + ' w - - 0 1', sq).moves().map(m => m.to).sort().join(' ');
+assert.strictEqual(reach('8/8/8/8/8/8/PPPP4/1N6', 'b1'), 'a3 c3', 'a knight jumps, but not onto its own pieces');
+assert.strictEqual(reach('8/8/8/2nrn3/3P4/8/8/8', 'd4'), 'c5 e5', 'a blocked pawn still captures');
+assert.strictEqual(reach('8/8/8/8/8/8/4P3/8', 'e2'), 'e3 e4');
+assert.strictEqual(reach('8/8/8/8/8/8/2r5/K7', 'a1'), 'b1', 'a king stays off attacked squares');
+const g = new C.SoloGame('8/2P5/8/8/8/8/8/8 w - - 0 1', 'c7'), k0 = g.key();
+assert.strictEqual(g.move({ from: 'c7', to: 'c8', promotion: 'q' }).flags, 'np');
+assert.strictEqual(g.get('c8').type, 'q');
+g.undo(); assert.strictEqual(g.key(), k0);
+
+// ---- every lesson on the page ----
+const real = JSON.parse(require('fs').readFileSync(path.join(__dirname, '..', 'web', 'static', 'learn', 'lessons.json'), 'utf8'));
+real.lessons.filter(l => l.steps || l.exercises).forEach(l => C.stepsOf(l).forEach((st, i) => {
+  assert.ok(st.fen && (st.text || st.objective), `${l.id} step ${i + 1}`);
+  if (st.type !== 'collect') return;
+  const way = C.solveSolo(new C.SoloGame(st.fen, st.piece), st.targets, st.guard);
+  assert.strictEqual(way && way.length, st.par, `${l.id} step ${i + 1}: the page's hint must agree with par`);
+}));
+assert.strictEqual(C.nextUp(C.pathOf(real), () => false).id, 'first-board');
+
+console.log('learn_core: path and lesson step tests passed');
