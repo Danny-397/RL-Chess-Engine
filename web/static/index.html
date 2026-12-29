@@ -793,6 +793,16 @@ main:focus { outline: none; }
   .note .label { display: block; margin-bottom: var(--s-2); color: var(--brass); }
   .prose .btn-row { margin-top: var(--s-7); }
 
+  /* thinking-time bars (People): a real table, so the numbers are always readable */
+  .time-bars td { white-space: normal; padding: 9px 12px 9px 0; }
+  .time-bars td:first-child { width: 210px; }
+  .time-bars .num { width: 64px; padding-right: 0; }
+  .time-bars td.num { color: var(--ink); }
+  .time-bars i { display: block; height: 14px; border-radius: 0 4px 4px 0; background: var(--brass); }
+  .time-bars tr.all i { background: var(--ink-3); }
+  .time-bars tr:hover td { background: rgba(236, 216, 180, .04); }
+  @media (max-width: 520px) { .time-bars td:first-child { width: 128px; } .time-bars .num { width: 52px; } }
+
   /* draw-cycle replay (Findings) */
   .replay { display: grid; grid-template-columns: auto 1fr; gap: var(--s-5); align-items: start; margin: var(--s-6) 0; }
   .replay[hidden] { display: none; }
@@ -961,6 +971,7 @@ main:focus { outline: none; }
     <button data-tab="learn">Learn</button>
     <button data-tab="puzzles">Puzzles</button>
     <button data-tab="findings">Findings</button>
+    <button data-tab="people">People</button>
     <button data-tab="how">How it works</button>
   </nav>
 </header>
@@ -1557,6 +1568,93 @@ main:focus { outline: none; }
         <a class="btn ghost" href="https://github.com/Danny-397/RL-Chess-Engine/blob/main/docs/technical-report.md" target="_blank" rel="noopener">Technical report</a>
         <a class="btn ghost" href="https://github.com/Danny-397/RL-Chess-Engine/blob/main/docs/experiment-results.md" target="_blank" rel="noopener">All the numbers</a>
         <a class="text-link" href="https://github.com/Danny-397/RL-Chess-Engine/blob/main/docs/reflection.md" target="_blank" rel="noopener">The story behind it</a>
+        <button class="text-link" data-goto="people">Part 2: how people think</button>
+      </div>
+    </article>
+  </section>
+
+  <!-- ===================== PEOPLE (part 2) ===================== -->
+  <section id="people" class="view">
+    <article class="prose">
+      <h1>Do we know when to stop and think?</h1>
+      <p class="lead">Part 1 of this project asked how a machine learns chess. Part 2, started in December 2026,
+        asks how people think while they play it, and whether losing gets in their head.</p>
+
+      <h2>Some moves get more thought</h2>
+      <p>People do not spend the same time on every move. They take back a captured piece quickly and slow down
+        when there is a lot to choose from. These are average thinking times from real games on Lichess.</p>
+      <div class="table-wrap">
+        <table class="data-table time-bars">
+          <thead><tr><th>Kind of position</th><th>Average time on the move</th><th class="num">Seconds</th></tr></thead>
+          <tbody>
+            <tr title="Fewer than 10 legal moves: 4.8 seconds on average, from 14,610 moves"><td>Fewer than 10 legal moves</td><td><i style="width:48%"></i></td><td class="num">4.8s</td></tr>
+            <tr title="In check: 5.2 seconds on average, from 11,860 moves"><td>In check</td><td><i style="width:51%"></i></td><td class="num">5.2s</td></tr>
+            <tr title="Can take back: 5.5 seconds on average, from 22,142 moves"><td>Can take back</td><td><i style="width:54%"></i></td><td class="num">5.5s</td></tr>
+            <tr title="Nothing to capture: 6.4 seconds on average, from 27,810 moves"><td>Nothing to capture</td><td><i style="width:63%"></i></td><td class="num">6.4s</td></tr>
+            <tr class="all" title="All moves: 8.8 seconds on average, from 158,072 moves"><td>All moves</td><td><i style="width:87%"></i></td><td class="num">8.8s</td></tr>
+            <tr title="A piece in danger: 9.0 seconds on average, from 59,156 moves"><td>A piece in danger</td><td><i style="width:89%"></i></td><td class="num">9.0s</td></tr>
+            <tr title="30 or more legal moves: 10.1 seconds on average, from 103,217 moves"><td>30 or more legal moves</td><td><i style="width:100%"></i></td><td class="num">10.1s</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small">158,072 moves by 7,470 players, October 2026. Games of 5 to 10 minutes a side, after each
+        player's tenth move. A position can be in more than one row.</p>
+
+      <h2>The question</h2>
+      <p>After a loss, do players drift away from that normal pattern?</p>
+      <p>Earlier studies found that people move slightly faster after losing. That could be harmless. Someone
+        who hurries every move a little still slows down in the usual places. Someone who stops slowing down
+        there is playing differently. Average speed cannot tell those two people apart.</p>
+
+      <h2>How the test works</h2>
+      <dl class="rows">
+        <div><dt>Learn the pattern</dt><dd>From October games, learn how long people usually take over each kind of
+          position, using only what a player can see before moving.</dd></div>
+        <div><dt>Compare</dt><dd>In November games, compare each player with themselves: games after a loss against
+          games after a win.</dd></div>
+        <div><dt>Bad-day test</dt><dd>Look at the game <em>before</em> a loss too. If the pattern was already weaker,
+          the loss did not cause it. The player may just have been having a bad day.</dd></div>
+        <div><dt>One answer</dt><dd>The rules for yes, no and inconclusive were set in advance, and the test runs once.
+          The pattern has to be at least 10% weaker to count as a yes.</dd></div>
+      </dl>
+
+      <h2>My prediction</h2>
+      <!-- PEOPLE:PREDICTION. The student's own words, copied exactly from human-study/PLAN.md. -->
+      <div class="note"><span class="label">Draft: waiting for the prediction</span>
+        <p>This goes here word for word, and is written before the test is run.</p></div>
+
+      <h2>The result</h2>
+      <!-- PEOPLE:RESULT. From human-study/results.txt, whatever it says. -->
+      <div class="note"><span class="label">Draft: the test has not been run</span>
+        <p>The November games have not been opened. The answer goes here, whichever way it comes out.</p></div>
+
+      <h2>What this cannot show</h2>
+      <ul>
+        <li>Usual is not the same as wise. A yes would mean people play differently after a loss, not that they
+          think worse.</li>
+        <li>Clock time is not thinking time. People get distracted.</li>
+        <li>It only sees players who kept playing. The most upset may have logged off.</li>
+        <li>A change of 15% would almost always be caught, but one of exactly 10% only about half the time in trial runs. A no
+          means the change is not big enough to matter here, not that it is zero.</li>
+      </ul>
+
+      <h2>What it builds on</h2>
+      <ul>
+        <li><a href="https://arxiv.org/abs/1606.04956" target="_blank" rel="noopener">Anderson, Kleinberg and Mullainathan (2016)</a>:
+          how hard a position is predicts mistakes better than skill or time does.</li>
+        <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12553403/" target="_blank" rel="noopener">Russek and others (2025)</a>:
+          people think longer where thinking helps more.</li>
+        <li><a href="https://github.com/romanbreyten/chess-tilt" target="_blank" rel="noopener">Breytenbikher (2026)</a> and
+          <a href="https://stories.flawchess.com/tilt/" target="_blank" rel="noopener">FlawChess (2026)</a>:
+          how results and speed change after a loss.</li>
+      </ul>
+      <p class="small">Games are from the <a href="https://database.lichess.org/" target="_blank" rel="noopener">Lichess open
+        database</a>. The study's own data has no usernames. Built with help from Claude Code.</p>
+
+      <div class="btn-row">
+        <a class="btn ghost" href="https://github.com/Danny-397/RL-Chess-Engine/blob/main/human-study/PLAN.md" target="_blank" rel="noopener">The full plan</a>
+        <a class="btn ghost" href="https://github.com/Danny-397/RL-Chess-Engine/tree/main/human-study" target="_blank" rel="noopener">The code</a>
+        <button class="text-link" data-goto="findings">Part 1: how the machine learned</button>
       </div>
     </article>
   </section>
@@ -1739,7 +1837,7 @@ const navBtns = document.querySelectorAll('nav button');
 // and the browser's back button moves between tabs. Learn and Puzzles have
 // sub-routes after a slash (#learn/lessons/forks, #puzzles/p07), which
 // static/learn.js renders.
-const TAB_IDS = ['home', 'play', 'review', 'analysis', 'learn', 'puzzles', 'findings', 'how'];
+const TAB_IDS = ['home', 'play', 'review', 'analysis', 'learn', 'puzzles', 'findings', 'people', 'how'];
 function showTab(route, opts = {}) {
   let [tab, ...rest] = String(route || '').split('/');
   if (!TAB_IDS.includes(tab)) { tab = 'home'; rest = []; }

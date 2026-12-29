@@ -1,0 +1,7 @@
+Fewer than 10 legal moves      4.8s average    3s median    14,610 moves
+In check                       5.2s average    3s median    11,860 moves
+Can take back                  5.5s average    3s median    22,142 moves
+Nothing to capture             6.4s average    4s median    27,810 moves
+All moves                      8.8s average    5s median   158,072 moves
+A piece in danger              9.0s average    5s median    59,156 moves
+30 or more legal moves        10.1s average    6s median   103,217 moves
