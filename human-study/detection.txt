@@ -1,0 +1,8 @@
+79,631 real moves, 3,760 players, 8,244 games, 100 runs each
+planted                           react badday     no unsure   after  before   +/-
+nothing                              0%     0%    99%     1%    -0.4     0.0   4.2
+10% faster, same pattern             0%     0%    98%     2%    -1.2     0.0   4.2
+pattern 5% weaker                    1%     0%    65%    34%    -5.0     0.0   4.3
+pattern 10% weaker                  45%     0%     3%    52%    -9.7     0.0   4.4
+pattern 15% weaker                  98%     0%     0%     2%   -14.7     0.0   4.5
+bad day, losing does nothing         4%    96%     0%     0%   -23.9   -22.7   5.1

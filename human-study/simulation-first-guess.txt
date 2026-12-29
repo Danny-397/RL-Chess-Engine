@@ -1,0 +1,44 @@
+200 runs each; 4 games per player, 10 moves per game
+
+1000 players = 40,000 positions for the engine
+planted                               react badday     no unsure   after  before   +/-
+nothing at all                           0%     0%    66%    34%     0.0    -0.1   6.7
+faster everywhere, judgment fine         0%     0%    66%    34%    -0.2    -0.1   6.7
+much faster (10%), judgment fine         0%     0%    63%    37%    -0.9    -0.1   6.7
+judgment 5% flatter                      6%     4%    22%    70%    -5.4    -0.1   6.9
+judgment 10% flatter                    51%    10%     4%    36%   -10.8    -0.1   7.1
+judgment 15% flatter                    89%     5%     0%     6%   -16.5    -0.1   7.3
+judgment 20% flatter                    99%     1%     0%     0%   -22.6    -0.1   7.5
+BAD DAY only, losing does nothing        1%     0%    44%    54%    -1.4    -1.6   7.3
+strong BAD DAY only                      2%     2%    38%    59%    -2.3    -2.5   7.5
+
+2500 players = 100,000 positions for the engine
+planted                               react badday     no unsure   after  before   +/-
+nothing at all                           0%     0%    98%     2%    -0.2     0.1   4.2
+faster everywhere, judgment fine         0%     0%    98%     2%    -0.5     0.1   4.2
+much faster (10%), judgment fine         0%     0%    98%     2%    -1.2     0.1   4.3
+judgment 5% flatter                      4%     0%    50%    46%    -5.6     0.1   4.4
+judgment 10% flatter                    64%     1%     2%    33%   -11.1     0.1   4.5
+judgment 15% flatter                   100%     0%     0%     0%   -16.8     0.1   4.6
+judgment 20% flatter                   100%     0%     0%     0%   -22.8     0.1   4.7
+BAD DAY only, losing does nothing        0%     0%    89%    11%    -2.1    -1.3   4.7
+200 runs each; 4 games per player, 10 moves per game
+
+2500 players = 100,000 positions for the engine
+planted                               react badday     no unsure   after  before   +/-
+strong BAD DAY only                      0%     0%    78%    22%    -3.1    -2.2   4.8
+200 runs each; 4 games per player, 10 moves per game
+
+2500 players = 100,000 positions for the engine
+planted                               react badday     no unsure   after  before   +/-
+extreme BAD DAY only                     7%    38%     4%    51%    -9.6    -9.0   6.0
+100 runs each; 4 games per player, 10 moves per game
+
+5000 players = 200,000 positions for the engine
+planted                               react badday     no unsure   after  before   +/-
+judgment 10% flatter                    67%     0%     2%    31%   -10.7    -0.0   3.2
+100 runs each; 4 games per player, 10 moves per game
+
+5000 players = 200,000 positions for the engine
+planted                               react badday     no unsure   after  before   +/-
+extreme BAD DAY only                     3%    43%     6%    48%    -9.6    -9.2   4.2

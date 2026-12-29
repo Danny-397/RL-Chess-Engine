@@ -1,0 +1,7 @@
+ANSWER: NO
+after       -0.8%  (95% range -3.4 to +1.7)
+before      +0.2%  (95% range -2.3 to +2.6)
+difference  -1.0%  (95% range -4.4 to +2.4)
+speed       -4.6%  (95% range -5.6 to -3.6)
+side check, lower-rated: +2.2%  (-1.5 to +5.7)
+side check, higher-rated: -3.3%  (-6.9 to +0.1)

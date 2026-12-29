@@ -10,3 +10,4 @@ assets/
 logs/
 pgn/
 requirements-train.txt
+human-study/

@@ -1,0 +1,5 @@
+October moves used 158,072, intended 221,077
+usual time for November moves, partial vs full October: correlation 0.99990
+speed after a loss   -4.6%  (95% range -5.6 to -3.6)
+speed before a loss  -1.6%  (95% range -2.5 to -0.6)
+difference           -3.1%  (95% range -4.3 to -1.7)
