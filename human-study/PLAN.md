@@ -258,3 +258,15 @@ prediction most directly.*
 - 2026-12-28: after the trial, the engine score was replaced by usual time and the
   question changed from "worse judgment" to "drift from the normal pattern". The check
   on engine-scored mistakes was dropped. No real effect of a loss had been seen.
+- 2026-12-28, after the test: **the answer is NO** (`results.txt`). The pattern was 0.8%
+  weaker after a loss (95% range 3.4% weaker to 1.7% stronger), well inside the 10%
+  line. 225,839 moves by 10,000 players. Players did move about 4.6% faster after a loss
+  than after a win.
+- 2026-12-28, after the test: **a mistake found.** The October table was built from a
+  file still being written, so it held 158,072 of the intended 221,077 moves. The test
+  was not rerun. Usual times for the November moves are almost identical either way
+  (correlation 0.9999), so it cannot have changed the answer in any way that matters.
+  The detection table above also used the smaller October file.
+- 2026-12-28, after the test, exploratory (`exploratory.py`, `exploratory.txt`): players
+  were already 1.6% faster in the game before a loss. The extra 3.1% after one fits a
+  reaction to losing, but this comparison was not planned in advance.
