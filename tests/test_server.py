@@ -1,5 +1,6 @@
 """The web API caps what a request may ask the searcher to do."""
 
+import json
 import time
 from pathlib import Path
 
@@ -87,6 +88,12 @@ def test_a_position_built_to_be_slow_still_gets_a_move_in_time(monkeypatch):
     out = server._analyse(server.PositionRequest(fen=fen, depth=4))
     assert time.monotonic() - start < 5
     assert chess.Move.from_uci(out["move"]["uci"]) in chess.Board(fen).legal_moves
+
+
+def test_vercel_allows_longer_than_the_search_limit():
+    # Otherwise Vercel ends the request before the shallower fallback can answer.
+    config = json.loads((Path(server.__file__).parents[1] / "vercel.json").read_text(encoding="utf-8"))
+    assert config["functions"]["api/index.py"]["maxDuration"] >= server._MAX_SECONDS * 2
 
 
 def test_a_search_that_finishes_in_time_is_unchanged():
