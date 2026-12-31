@@ -17,7 +17,8 @@
   ],
   "functions": {
     "api/index.py": {
-      "includeFiles": "web/static/**"
+      "includeFiles": "web/static/**",
+      "maxDuration": 60
     }
   }
 }
