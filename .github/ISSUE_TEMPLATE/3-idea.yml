@@ -1,0 +1,16 @@
+name: "Idea"
+description: "Suggest a feature or an improvement."
+title: "[Idea] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: "What would you like, and what would it help you with?"
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: "Example"
+      description: "A link or an example game helps."

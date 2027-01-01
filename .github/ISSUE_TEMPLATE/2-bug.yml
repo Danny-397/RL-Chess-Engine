@@ -1,0 +1,34 @@
+name: "Something is broken"
+description: "An error on the website, in the code, or while installing or training."
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Issues are public, so please leave out passwords, API keys and personal details."
+  - type: dropdown
+    id: where
+    attributes:
+      label: "Where did it happen?"
+      options:
+        - "Website"
+        - "Running it on my own computer"
+        - "Training"
+        - "Somewhere else"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "What did you do, and what happened?"
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: "Error message, if there was one"
+  - type: input
+    id: system
+    attributes:
+      label: "Browser, or operating system and Python version"
+      placeholder: "Chrome on Windows 11"

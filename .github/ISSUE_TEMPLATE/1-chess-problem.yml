@@ -1,0 +1,34 @@
+name: "Illegal or strange move"
+description: "The engine broke a rule, got stuck, or played a move that makes no sense."
+title: "[Chess] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "The network is small and trained on modest hardware, so weak moves are normal. Illegal moves and crashes are not."
+  - type: dropdown
+    id: opponent
+    attributes:
+      label: "Which opponent?"
+      options:
+        - "Hybrid (the default)"
+        - "Network"
+        - "Classical alpha-beta"
+        - "Two players"
+        - "Not sure"
+    validations:
+      required: true
+  - type: textarea
+    id: position
+    attributes:
+      label: "The position or the moves"
+      description: "A FEN, a PGN, or the list of moves so far."
+      placeholder: "1. e4 e5 2. Nf3 Nc6 3. Bc4"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: "What happened, and what should have happened?"
+    validations:
+      required: true
