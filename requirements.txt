@@ -5,8 +5,8 @@
 # in search.py). This is what Vercel and Render auto-install -- intentionally
 # torch-free and tiny so it fits a serverless function / free instance.
 python-chess==1.999
-fastapi==0.165.0
-uvicorn==0.54.0
+fastapi==0.170.1
+uvicorn==0.58.0
 
 # To TRAIN the AlphaZero neural network as well, also install the heavier extras:
 #   pip install -r requirements.txt -r requirements-train.txt
