@@ -187,6 +187,7 @@ prove they're correct:
 | `main.py`        | CLI entry point: `--mode train` / `play` / `eval` / `analyze` / `serve`. |
 | `web/`           | Optional FastAPI backend + chessboard.js front-end (browser play). |
 | `tools/build_readme_board.py` | Rebuilds the animated board above (`assets/readme_board.svg`). |
+| `tools/capture_site_images.py` | Retakes the Play screenshot above and the site's share card from the live page. |
 | `tests/`         | Pytest suite covering encoding, model, search, self-play and evaluation. |
 
 ---
