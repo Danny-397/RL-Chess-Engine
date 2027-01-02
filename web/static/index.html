@@ -137,6 +137,8 @@ main:focus { outline: none; }
     nav button.active::after { bottom: 0; }      /* the scroll box would clip it at -1px */
   }
   @media (max-width: 640px) { .brand .long { display: none; } nav button[data-tab="home"] { display: none; } }
+  /* At these widths the row ended exactly after Puzzles, hiding that it scrolls. */
+  @media (min-width: 385px) and (max-width: 425px) { nav { gap: 10px; } nav button { font-size: 13px; } }
 
   main { max-width: 1320px; margin: 0 auto; padding: 0 var(--s-6); }
   main:focus { outline: none; }
@@ -497,7 +499,7 @@ main:focus { outline: none; }
     .lc-tools { display: block; border-bottom: 0; }
     .lc-groups { width: 100%; gap: var(--s-4); border-bottom: 1px solid var(--rule); }
     .lc-search { display: block; margin-top: var(--s-3); }
-    .lc-search input { width: 100%; margin-bottom: 0; }
+    .lc-search input { width: 100%; margin-bottom: 0; font-size: 16px; }
   }
   .learn-loading { color: var(--ink-3); font-size: 14px; }
   .learn [hidden] { display: none !important; }
@@ -827,6 +829,8 @@ main:focus { outline: none; }
   @media (max-width: 640px) {
     .stepper .lesson-title { font-size: 24px; margin-bottom: var(--s-2); }
     .st-bar { margin-bottom: var(--s-2); }
+    .st-bar button { height: 28px; padding: 11px 0; }
+    .st-bar button.here { padding: 10px 0; }
     .st-say .objective-text { font-size: 15.5px; }
     .st-say .label { margin-bottom: var(--s-1); }
     .objective.st-say .turn { margin-top: var(--s-1); }
@@ -897,7 +901,10 @@ main:focus { outline: none; }
   .replay-stats dd.hot { color: var(--bad); font-weight: 600; }
   .replay figcaption { grid-column: 1 / -1; font-size: 13px; color: var(--ink-3); margin: 0; }
   @media (max-width: 640px) {
-    .replay { grid-template-columns: 1fr; }
+    .replay { grid-template-columns: minmax(0, 1fr); }
+    .replay-stats { gap: var(--s-3); }
+    .replay-pick { flex-wrap: wrap; }
+    .replay-pick select { flex-basis: 100%; }
     .mini-board { width: calc(100vw - 32px - 24px); height: calc(100vw - 32px - 24px); }
   }
   /* ---- review: graded replay of a pasted or just-played game ----
@@ -1022,6 +1029,12 @@ main:focus { outline: none; }
     .rv-board-col .board-frame.learn-frame { --pad: 15px; --size: calc(100vw - 32px - 2 * var(--pad)); }
     .rv-depth { margin-left: 0; }
     .banner-actions .btn { padding: 0 10px; }
+  }
+  /* Phones: 16px fields stop iOS Safari from zooming when one is focused. */
+  @media (max-width: 640px) {
+    .optrow select, .an-load textarea, .rv-input textarea { font-size: 16px; }
+    .optrow select { max-width: 200px; }
+    .optrow.replay-pick select, .optrow.pz-theme select { max-width: none; }
   }
   footer { max-width: 1320px; margin: var(--s-9) auto 0; padding: var(--s-5) var(--s-6) var(--s-7); display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5);
     justify-content: space-between; font-size: 13px; color: var(--ink-3); border-top: 1px solid var(--rule); }
